@@ -25,34 +25,31 @@
 
 ---
 
-## 2. Demo Video File & < 3-Minute Narration Script (`130.87 s`)
+## 2. Demo Video File & < 3-Minute Narration Script (`52.37 s`)
 
 - **Generated E2E Video Files** (single continuous screen take, recorded on the Sandbox with
   `tests/e2e/record-kiroween-video.mjs`):
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **130.87 s** / `02:10`, `2.9 MB`, ready for direct YouTube upload)
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `3.1 MB`)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **52.37 s** / `00:52`, `1.7 MB`, ready for direct YouTube upload)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `1.5 MB`)
   - Verification frames: `worktrees/kiroween-video/frame-{1..10}-*.png`
-- **What the video shows**: the stack architecture with the two federated nodes, the numbered
-  communication sequence, then **two live clients on two different relays** (`sonaraim.apulab.info`
-  on node 1 and `sonaraim.apulab.info:8443` on node 2) exchanging messages through federation, the
-  business card in the `Empresas` tab, the 1-tap revocation, and a live federation proof.
+- **What the video shows**: the animated stack architecture with the two federated nodes, the
+  numbered communication sequence, then **our own web client side by side** — two real browser
+  windows, Alice on node 1 and Bob on the federated node 2 — with one fast round of real P2P
+  messages, the business card in the violet `Empresas` tab, a 1-tap revocation, and a live
+  federation proof. No injected banners or badges: every client frame is the product UI.
 
-### Voiceover / Caption Script (~2 min 10 sec)
+### Voiceover / Caption Script (~52 sec)
 
-- **0:00 – 0:20 | Scene 1 — Stack architecture and federation**
-  > "This is the Sonaraim stack. One TLS edge fronts five services that integrate through the relay: the protocol crates provide the audited cryptography, the node stores mailboxes and signs Key Transparency heads, the B2B gateway signs business cards, the console observes, and the client renders. Below, two relay nodes federate — envelopes replicate over HTTP and signed tree heads gossip over UDP."
-- **0:20 – 0:40 | Scene 2 — The communication sequence**
-  > "Here is the path of one message. Alice posts an encrypted envelope to node 1, node 1 replicates it to node 2, and Bob — whose client is bound to node 2 — pulls it. The reply travels back the same way. A verified business sends a signed card through the B2B gateway, and Alice can revoke that consent in one tap."
-- **0:40 – 0:52 | Scene 3 — Two clients sign in on two different nodes**
-  > "Now it happens live. Alice signs in on node 1, Bob on the federated node 2."
-- **0:52 – 1:33 | Scene 4 — The conversation across the federation**
-  > "Alice writes, Bob refreshes and the message is there — received on node 2 through federation. Bob replies, Alice receives it on node 1, and they go back and forth."
-- **1:33 – 1:50 | Scene 5 — The business channel**
-  > "A verified clinic sends a signed Zero-HTML card. Alice opens the Empresas tab and it is there, cryptographically separated from her chats. She revokes consent in one tap and gets a signed receipt — her chats stay untouched."
-- **1:50 – 2:10 | Scene 6 — Federation verified live**
-  > "Finally, Bob's mailbox read from both nodes: four envelopes on node 1, four envelopes on node 2, same last envelope. That is the federation working."
-
----
+- **0:00 – 0:11 | Scene 1 — Stack architecture and federation**
+  > "Five services integrate through the relay hub — protocol crypto, the node, the B2B gateway, the console and the client — and two relay nodes federate, replicating envelopes and gossiping signed tree heads."
+- **0:11 – 0:22 | Scene 2 — The communication sequence**
+  > "Alice posts an encrypted envelope to node 1, node 1 replicates it to node 2, Bob pulls it from his node, and the reply travels back. A verified business sends a signed card through the B2B gateway, and Alice can revoke that consent in one tap."
+- **0:22 – 0:35 | Scene 3 — Our client, side by side**
+  > "Now it happens live in our own web client: Alice on node 1, Bob on the federated node 2. One message, one reply, both windows at the same time."
+- **0:35 – 0:44 | Scene 4 — The business channel**
+  > "The clinic's signed card lands in the violet Empresas tab — never in her chats. She revokes consent in one tap, gets a signed receipt, and her conversation is untouched."
+- **0:44 – 0:52 | Scene 5 — Federation verified live**
+  > "Bob's mailbox read from both nodes: the same envelopes, the same last envelope. That is the federation working."
 
 ## 3. Pre-Submission Verification Checklist
 

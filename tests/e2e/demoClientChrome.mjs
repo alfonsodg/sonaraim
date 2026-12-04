@@ -1,8 +1,7 @@
 /**
- * @fileoverview Browser-side helpers used by the Kiroween demo recorder to make a single
- * continuous screen take readable: per-client identity banners, click ripples (the X11 cursor
- * does not move because Playwright drives input over CDP), and highlighted live messages,
- * service cards, and status lines.
+ * @fileoverview Browser-side helper used by the Kiroween demo recorder: a click ripple, because
+ * the X11 cursor does not move when Playwright drives input over CDP. No banners, badges or
+ * highlights are injected — the take shows the real product UI only.
  */
 
 /**
@@ -21,165 +20,27 @@ export async function installClickRipple(context) {
         const ring = document.createElement('div');
         ring.style.cssText = [
           'position:fixed',
-          `left:${event.clientX - 26}px`,
-          `top:${event.clientY - 26}px`,
-          'width:52px',
-          'height:52px',
+          `left:${event.clientX - 24}px`,
+          `top:${event.clientY - 24}px`,
+          'width:48px',
+          'height:48px',
           'border-radius:50%',
           'border:3px solid #facc15',
-          'background:rgba(250,204,21,0.22)',
+          'background:rgba(250,204,21,0.2)',
           'z-index:2147483646',
           'pointer-events:none',
-          'transition:transform .55s ease-out, opacity .55s ease-out',
+          'transition:transform .45s ease-out, opacity .45s ease-out',
           'transform:scale(0.35)',
           'opacity:1',
         ].join(';');
         document.body.appendChild(ring);
         requestAnimationFrame(() => {
-          ring.style.transform = 'scale(1.5)';
+          ring.style.transform = 'scale(1.45)';
           ring.style.opacity = '0';
         });
-        setTimeout(() => ring.remove(), 700);
+        setTimeout(() => ring.remove(), 600);
       },
       true
     );
   });
-}
-
-/**
- * Injects the per-client identity banner as an in-flow element above the app bar.
- *
- * @param {import('@playwright/test').Page} page - Target page.
- * @param {{ label: string, did: string, accent: string, url: string }} options - Banner content.
- * @returns {Promise<void>} Resolves once the banner is in the DOM.
- */
-export async function injectClientChrome(page, { label, did, accent, url }) {
-  await page.evaluate(({ label, did, accent, url }) => {
-    const existing = document.getElementById('sonaraim-demo-banner');
-    if (existing) existing.remove();
-
-    const banner = document.createElement('div');
-    banner.id = 'sonaraim-demo-banner';
-    banner.style.cssText = [
-      'position:relative',
-      'flex:0 0 auto',
-      'background:linear-gradient(90deg,#06101f 0%,#0b1729 55%,#06101f 100%)',
-      `border-bottom:3px solid ${accent}`,
-      'display:flex',
-      'align-items:center',
-      'justify-content:space-between',
-      'gap:12px',
-      'padding:7px 14px',
-      'font-family:system-ui,-apple-system,sans-serif',
-      'color:#f8fafc',
-    ].join(';');
-
-    banner.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <span style="background:${accent};color:#04131d;font-weight:900;font-size:12px;padding:4px 10px;border-radius:999px;letter-spacing:.05em;white-space:nowrap;">
-          ${label}
-        </span>
-        <span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${did}
-        </span>
-      </div>
-      <span style="display:flex;align-items:center;gap:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:${accent};white-space:nowrap;">
-        <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span>
-        ${url}
-      </span>
-    `;
-
-    document.body.prepend(banner);
-  }, { label, did, accent, url });
-}
-
-/**
- * Highlights the first element matching a CSS selector.
- *
- * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} selector - CSS selector.
- * @param {string} [color] - Accent color.
- * @returns {Promise<boolean>} True when an element was highlighted.
- */
-export async function highlightSelector(page, selector, color = '#00a884') {
-  return page.evaluate(({ selector, color }) => {
-    const el = document.querySelector(selector);
-    if (!el) return false;
-    el.style.transition = 'all .25s ease';
-    el.style.outline = `2.5px solid ${color}`;
-    el.style.outlineOffset = '2px';
-    el.style.boxShadow = `0 0 18px ${color}66`;
-    return true;
-  }, { selector, color });
-}
-
-/**
- * Highlights a live message bubble inside the personal chats stream.
- *
- * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} matchText - Text that identifies the bubble.
- * @param {{ color?: string, badge?: string }} [options] - Accent color and badge label.
- * @returns {Promise<boolean>} True when a bubble was highlighted.
- */
-export async function highlightMessage(page, matchText, { color = '#00a884', badge = 'LIVE P2P' } = {}) {
-  return page.evaluate(({ matchText, color, badge }) => {
-    const rows = Array.from(document.querySelectorAll('#personal-message-list li'));
-    const row = rows.find((li) => (li.textContent || '').includes(matchText));
-    if (!row) return false;
-    row.style.transition = 'all .25s ease';
-    row.style.outline = `3px solid ${color}`;
-    row.style.outlineOffset = '2px';
-    row.style.boxShadow = `0 0 20px ${color}88`;
-    const tag = document.createElement('div');
-    tag.textContent = badge;
-    tag.style.cssText = `display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:${color};color:#ffffff;font-size:10.5px;font-weight:800;letter-spacing:.03em;`;
-    row.appendChild(tag);
-    return true;
-  }, { matchText, color, badge });
-}
-
-/**
- * Highlights a verified service card in the Verified Services stream.
- *
- * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} title - Card title to match.
- * @param {{ color?: string, badge?: string }} [options] - Accent color and badge label.
- * @returns {Promise<boolean>} True when a card was highlighted.
- */
-export async function highlightCard(page, title, { color = '#7f66ff', badge = 'SIGNED ZERO-HTML CARD' } = {}) {
-  return page.evaluate(({ title, color, badge }) => {
-    const cards = Array.from(document.querySelectorAll('article.wa-card'));
-    const card = cards.find((el) => (el.textContent || '').includes(title));
-    if (!card) return false;
-    card.style.transition = 'all .25s ease';
-    card.style.outline = `3px solid ${color}`;
-    card.style.outlineOffset = '2px';
-    card.style.boxShadow = `0 0 22px ${color}66`;
-    const tag = document.createElement('div');
-    tag.textContent = badge;
-    tag.style.cssText = `display:inline-block;margin-bottom:8px;padding:3px 9px;border-radius:999px;background:${color};color:#ffffff;font-size:10.5px;font-weight:800;letter-spacing:.03em;`;
-    card.prepend(tag);
-    return true;
-  }, { title, color, badge });
-}
-
-/**
- * Highlights a status line (dispatch confirmation or revocation receipt).
- *
- * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} matchText - Text that identifies the status line.
- * @param {string} [color] - Accent color.
- * @returns {Promise<boolean>} True when a status line was highlighted.
- */
-export async function highlightBanner(page, matchText, color = '#00a884') {
-  return page.evaluate(({ matchText, color }) => {
-    const nodes = Array.from(document.querySelectorAll('.wa-status'));
-    const node = nodes.find((el) => (el.textContent || '').includes(matchText));
-    if (!node) return false;
-    node.style.transition = 'all .25s ease';
-    node.style.outline = `2.5px solid ${color}`;
-    node.style.outlineOffset = '2px';
-    node.style.fontWeight = '700';
-    return true;
-  }, { matchText, color });
 }
