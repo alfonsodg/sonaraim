@@ -25,22 +25,25 @@
 
 ---
 
-## 2. Demo Video File & < 3-Minute Narration Script
+## 2. Demo Video File & < 3-Minute Narration Script (`85.17 s`)
 
 - **Generated E2E Video Files**:
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1280x720`, ready for direct YouTube upload)
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm`
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1280x720`, 30 fps, **85.17 s** / `01:25`, `4.1 MB`, ready for direct YouTube upload)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1280x720`, `6.2 MB`)
+  - Verification frames: `worktrees/kiroween-video/frame-{1,2,3,4}.png`
 
-### Voiceover / Caption Script (~1 min 45 sec)
+### Voiceover / Caption Script (~1 min 25 sec)
 
-- **0:00 – 0:20 | The Frankenstein Problem & Live Mesh Health**
-  > "Every messaging app mixes personal chats and business notifications into a single trust surface, while charging businesses a per-message tax. Sonaraim stitches together a Rust P2P relay and Merkle Key Transparency node, audited Ed25519/X25519/ChaCha20 cryptography, a WhatsApp-compatible B2B gateway, and a Zero-HTML Dual-Inbox client. Here all four services are live over HTTPS."
-- **0:20 – 0:50 | Zero-Trust Operator Console & Live SSE Telemetry (`adminsonar.apulab.info`)**
-  > "Signing into the zero-dependency Node 22 Operator Console unlocks live Server-Sent Events telemetry from the Rust node and B2B gateway: P2P mesh status, the SHA-256 Merkle Key Transparency root hash, `did:web` KYB verification, and 1-click peer and tenant provisioning."
-- **0:50 – 1:20 | Visual Card Studio — Building & Dispatching a Signed Zero-HTML Card**
-  > "In the Visual Card Studio, a merchant builds a declarative JSON card. HTML, scripts, and iframes are banned at the protocol schema level. Submitting the form computes a canonical RFC 8785 JCS digest, signs it, and relays the sealed envelope live through `sonaraim-b2b` into `sonaraim-node` while masking the tenant API key in the DOM."
-- **1:20 – 1:50 | Sovereign B2C Client — Passkey Gate, Instant Web Clip & Verifiable Receipt (`sonaraim.apulab.info`)**
-  > "On the client side, `/inbox` is protected by a fail-closed WebAuthn COSE Passkey gate, separating `did:sonaraim:` personal chats from `did:web:` consented business services. Even without installing the mobile app, a user opens the Instant Web Clip at `/c/kiroween-live-demo`, executes the action in one tap, and receives a verifiable Ed25519 receipt — with 1-tap cryptographic consent revocation."
+- **0:00 – 0:09 | Prelude — Live Rust P2P Relay & B2B Gateway Health**
+  > "Sonaraim stitches together a Rust P2P relay and Merkle Key Transparency node, audited Ed25519/X25519/ChaCha20 cryptography, a WhatsApp-compatible B2B gateway, and a Zero-HTML Dual-Inbox client."
+- **0:09 – 0:28 | Scene 1/4 — Client 1 (`did:sonaraim:alice-demo`) Passkey Sign-In & P2P Dispatch to Bob**
+  > "Client 1, Alice, signs in at `sonaraim.apulab.info/login` using a real WebCrypto Ed25519 COSE Passkey ceremony. Landing in her sovereign Dual Inbox, Alice sends an end-to-end encrypted P2P message (`Hey Bob! Live E2EE P2P message from Alice over Sonaraim relay.`) to `did:sonaraim:bob-demo` via `sonaraim-node`."
+- **0:28 – 0:48 | Scene 2/4 — Client 2 (`did:sonaraim:bob-demo`) Receives Alice's Message & Replies P2P**
+  > "Switching to Client 2, Bob signs in with his own Passkey and opens his Dual Inbox. Alice's encrypted message is waiting in his `Personal Stream`. Bob replies directly to `did:sonaraim:alice-demo` (`Loud and clear Alice! Bob replying P2P with Sealed Sender privacy.`)."
+- **0:48 – 1:05 | Scene 3/4 — Control Plane & Visual Card Studio (`adminsonar.apulab.info`)**
+  > "Meanwhile, in the Zero-Trust Operator & Card Studio console, a verified clinic (`did:web:clinic.example.com`) builds, signs, and dispatches a Zero-HTML declarative card (`Kiroween Lab Results & Appointment`) to `did:sonaraim:alice-demo` with 0% per-message markup."
+- **1:05 – 1:25 | Scene 4/4 — Alice's Dual Inbox: Bob's P2P Reply (`Personal Stream`) + Clinic Card (`Verified Services`) & 1-Tap Revocation**
+  > "Back in Alice's Dual Inbox, both worlds meet without ever mixing trust surfaces: Bob's P2P reply appears in her `Personal Stream` on the left, while the clinic's signed card renders natively in `Verified Services` in the center — where Alice can confirm in one tap or immediately revoke cryptographic consent."
 
 ---
 
