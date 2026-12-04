@@ -61,13 +61,13 @@ Sonaraim resolves both challenges by decoupling **Real-Time Encrypted Transport 
 |  +---------------------+  +---------------------+  +---------------------------+  |
 |  |     System Nginx    |  |     Prometheus      |  |     Backup Automation     |  |
 |  |  - TLS (Certbot)    |  |  - Scrape /metrics  |  |  - Logical pg_dump        |  |
-|  |  - HSTS / CSP       |  |  - Service Down     |  |  - Redis BGSAVE           |  |
+|  |  - HSTS / CSP       |  |  - Service Down     |  |  - Valkey BGSAVE          |  |
 |  |  - Rate Limiting    |  |  - High Queue Depth |  |  - Node WAL tar archive   |  |
 |  +----------+----------+  +----------+----------+  +-------------+-------------+  |
 |             |                        |                           |                |
 |             v                        v                           v                |
 |  +---------------------+  +---------------------+  +---------------------------+  |
-|  |   PostgreSQL 17     |  |       Redis 7       |  |     S3 / MinIO / R2       |  |
+|  |   PostgreSQL 17     |  |      Valkey 9       |  |     S3 / MinIO / R2       |  |
 |  | (B2B Tenant State)  |  | (Rate Limit/Cache)  |  | (Encrypted Media/ZK Vault)|  |
 |  +---------------------+  +---------------------+  +---------------------------+  |
 +-----------------------------------------------------------------------------------+
@@ -109,6 +109,7 @@ Sonaraim resolves both challenges by decoupling **Real-Time Encrypted Transport 
   - **Key Transparency Merkle Log**: Append-only cryptographic ledger tracking `did:sonaraim:` and `did:web:` public key commitments with logarithmic inclusion proofs.
   - **Live UDP Gossip Transport**: Non-blocking UDP socket (`src/udp_gossip.rs`) exchanging compact `SignedTreeHead` datagrams with equivocation detection.
   - **P2P Federation Sync**: Exchanges tree heads and peer lists over QUIC and HTTP.
+  - **Reference Federated Deployment**: Two relay nodes (`sonaraim-node` on HTTP `:8031` / UDP `:9031` and `sonaraim-node-2` on HTTP `:8032` / UDP `:9032`) replicate envelopes over HTTP and gossip signed tree heads over UDP. The peer mesh is held in memory, so `deploy/scripts/register-federation-peers.sh` must run after every node restart — see [docs/DEPLOYMENT.md](DEPLOYMENT.md).
   - **Private Set Intersection (PSI)**: Blind contact discovery service (`/v1/contacts/psi`) matching blinded tokens without learning non-matching contacts.
   - **S3 Presigning & Atomic WAL Compaction**: Generates presigned PUT upload URLs and compacts WAL storage files atomically upon envelope ACK.
   - **Observability**: Exposes `/health` JSON status and `/metrics` Prometheus counters.
@@ -175,7 +176,7 @@ Automated script providing complete ecosystem recovery:
         |
         +---> 1. PostgreSQL logical dump (pg_dump -Fc) -> postgres.dump
         |
-        +---> 2. Redis background snapshot (BGSAVE) -> appendonly.aof / dump.rdb
+        +---> 2. Valkey background snapshot (BGSAVE) -> appendonly.aof / dump.rdb
         |
         +---> 3. Node WAL and snapshot data volume -> node-data.tar.gz
         |

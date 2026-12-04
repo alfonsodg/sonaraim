@@ -52,7 +52,7 @@ Features enforced by `configs/nginx/sonaraim.conf.template`:
 
 - Strict-Transport-Security (HSTS) with 2-year max-age and preload.
 - Content-Security-Policy (CSP), X-Frame-Options (`DENY`), and X-Content-Type-Options (`nosniff`).
-- Rate limiting zones for general API requests (`30r/s`) and authentication endpoints (`10r/m`).
+- Rate limiting zones for general API requests (`30r/s`) and authentication endpoints (`60r/m`, `burst=30`).
 
 ---
 
@@ -78,7 +78,7 @@ bash deploy/scripts/backup-sonaraim.sh
 The script performs:
 
 1. **Logical PostgreSQL Dump**: Creates a custom-format dump (`pg_dump -Fc`) of relational tenant and identity metadata.
-2. **Redis Snapshot**: Triggers a background point-in-time save (`BGSAVE`) for append-only state.
+2. **Valkey Snapshot**: Triggers a background point-in-time save (`BGSAVE`) for append-only state.
 3. **Node Data Volume Archive**: Archives `${NODE_DATA_VOLUME_PATH}` containing node WALs and snapshot logs into a compressed tarball (`node-data.tar.gz`).
 4. **Pruning**: Automatically purges backup archives older than `${BACKUP_RETENTION_DAYS}` (default 14 days).
 
@@ -107,3 +107,33 @@ curl -fsS "http://127.0.0.1:${B2B_HTTP_PORT}/health"
 curl -fsS "http://127.0.0.1:${ADMIN_HTTP_PORT}/health"
 curl -fsS "http://127.0.0.1:${APP_WEB_PORT}/health"
 ```
+
+---
+
+## 8. Federation Peer Registration (Two-Node Mesh)
+
+The reference deployment runs two relay nodes that federate with each other:
+
+| Node | HTTP | Gossip (UDP) | Role |
+| :--- | :--- | :--- | :--- |
+| `sonaraim-node` | `${NODE_HTTP_PORT}` (`8031`) | `${NODE_P2P_PORT}` (`9031`) | Primary relay, paired with `sonaraim-b2b` and client 1 |
+| `sonaraim-node-2` | `${NODE2_HTTP_PORT}` (`8032`) | `${NODE2_P2P_PORT}` (`9032`) | Federated relay, paired with client 2 |
+
+Envelope replication travels over HTTP between the two nodes and signed tree heads travel over UDP gossip. **The peer
+mesh is held in memory**, so peers must be registered again after every node restart; otherwise both nodes keep serving
+traffic but stop replicating, without raising any error:
+
+```bash
+# Run from the deployment root after any sonaraim-node / sonaraim-node-2 restart
+bash deploy/scripts/register-federation-peers.sh
+```
+
+Verify the mesh before trusting any federated flow:
+
+```bash
+curl -fsS -H "Authorization: Bearer ${NODE_API_AUTH_TOKEN}" "http://127.0.0.1:${NODE_HTTP_PORT}/v1/p2p/peers"
+curl -fsS -H "Authorization: Bearer ${NODE_API_AUTH_TOKEN}" "http://127.0.0.1:${NODE2_HTTP_PORT}/v1/p2p/peers"
+```
+
+The second web client (`sonaraim-app-web-2`, `${APP2_WEB_PORT}`) is bound to `sonaraim-node-2` and published by Nginx
+on `${APP2_TLS_PORT}` (`8443`), so a message sent from client 1 reaches client 2 only because the nodes federate.

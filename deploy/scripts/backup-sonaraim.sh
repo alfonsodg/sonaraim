@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automated backup script for Sonaraim PostgreSQL, Redis, and Node WAL/snapshot volumes.
+# Automated backup script for Sonaraim PostgreSQL, Valkey, and Node WAL/snapshot volumes.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

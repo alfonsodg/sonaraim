@@ -197,7 +197,7 @@ flowchart TB
     subgraph Observability["Prometheus & Backup Automation"]
         Prom["Prometheus Server<br/>(Scrapes /metrics)"]
         Alerts["Alertmanager<br/>(configs/prometheus/alerts.yml)"]
-        Backup["backup-sonaraim.sh<br/>(pg_dump + Redis BGSAVE + WAL tar)"]
+        Backup["backup-sonaraim.sh<br/>(pg_dump + Valkey BGSAVE + WAL tar)"]
     end
 
     ClientTraffic -->|"node.domain"| Nginx
