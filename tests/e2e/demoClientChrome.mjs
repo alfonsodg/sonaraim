@@ -2,7 +2,7 @@
  * @fileoverview Browser-side helpers used by the Kiroween demo recorder to make a single
  * continuous screen take readable: per-client identity banners, click ripples (the X11 cursor
  * does not move because Playwright drives input over CDP), and highlighted live messages,
- * service cards, and dispatch/revocation banners.
+ * service cards, and status lines.
  */
 
 /**
@@ -27,7 +27,7 @@ export async function installClickRipple(context) {
           'height:52px',
           'border-radius:50%',
           'border:3px solid #facc15',
-          'background:rgba(250,204,21,0.18)',
+          'background:rgba(250,204,21,0.22)',
           'z-index:2147483646',
           'pointer-events:none',
           'transition:transform .55s ease-out, opacity .55s ease-out',
@@ -47,7 +47,7 @@ export async function installClickRipple(context) {
 }
 
 /**
- * Injects the per-client identity banner and enlarges the base font for video legibility.
+ * Injects the per-client identity banner as an in-flow element above the app bar.
  *
  * @param {import('@playwright/test').Page} page - Target page.
  * @param {{ label: string, did: string, accent: string, url: string }} options - Banner content.
@@ -55,30 +55,23 @@ export async function installClickRipple(context) {
  */
 export async function injectClientChrome(page, { label, did, accent, url }) {
   await page.evaluate(({ label, did, accent, url }) => {
-    document.documentElement.style.fontSize = '17px';
     const existing = document.getElementById('sonaraim-demo-banner');
     if (existing) existing.remove();
 
     const banner = document.createElement('div');
     banner.id = 'sonaraim-demo-banner';
     banner.style.cssText = [
-      'position:fixed',
-      'top:0',
-      'left:0',
-      'right:0',
-      'height:46px',
-      'z-index:2147483645',
+      'position:relative',
+      'flex:0 0 auto',
       'background:linear-gradient(90deg,#06101f 0%,#0b1729 55%,#06101f 100%)',
       `border-bottom:3px solid ${accent}`,
-      'box-shadow:0 6px 20px rgba(0,0,0,.65)',
       'display:flex',
       'align-items:center',
       'justify-content:space-between',
       'gap:12px',
-      'padding:0 14px',
+      'padding:7px 14px',
       'font-family:system-ui,-apple-system,sans-serif',
       'color:#f8fafc',
-      'box-sizing:border-box',
     ].join(';');
 
     banner.innerHTML = `
@@ -96,7 +89,6 @@ export async function injectClientChrome(page, { label, did, accent, url }) {
       </span>
     `;
 
-    document.body.style.paddingTop = '54px';
     document.body.prepend(banner);
   }, { label, did, accent, url });
 }
@@ -109,42 +101,38 @@ export async function injectClientChrome(page, { label, did, accent, url }) {
  * @param {string} [color] - Accent color.
  * @returns {Promise<boolean>} True when an element was highlighted.
  */
-export async function highlightSelector(page, selector, color = '#22d3ee') {
+export async function highlightSelector(page, selector, color = '#00a884') {
   return page.evaluate(({ selector, color }) => {
     const el = document.querySelector(selector);
     if (!el) return false;
     el.style.transition = 'all .25s ease';
-    el.style.outline = `2px solid ${color}`;
-    el.style.boxShadow = `0 0 22px ${color}66`;
-    el.style.borderRadius = '10px';
+    el.style.outline = `2.5px solid ${color}`;
+    el.style.outlineOffset = '2px';
+    el.style.boxShadow = `0 0 18px ${color}66`;
     return true;
   }, { selector, color });
 }
 
 /**
- * Highlights a live message row inside the Personal Stream list.
+ * Highlights a live message bubble inside the personal chats stream.
  *
  * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} matchText - Text that identifies the row.
+ * @param {string} matchText - Text that identifies the bubble.
  * @param {{ color?: string, badge?: string }} [options] - Accent color and badge label.
- * @returns {Promise<boolean>} True when a row was highlighted.
+ * @returns {Promise<boolean>} True when a bubble was highlighted.
  */
-export async function highlightMessage(page, matchText, { color = '#22d3ee', badge = 'LIVE P2P' } = {}) {
+export async function highlightMessage(page, matchText, { color = '#00a884', badge = 'LIVE P2P' } = {}) {
   return page.evaluate(({ matchText, color, badge }) => {
     const rows = Array.from(document.querySelectorAll('#personal-message-list li'));
     const row = rows.find((li) => (li.textContent || '').includes(matchText));
     if (!row) return false;
-    row.style.listStyle = 'none';
-    row.style.margin = '10px 0';
-    row.style.padding = '12px 14px';
-    row.style.background = '#0f172a';
-    row.style.border = `2px solid ${color}`;
-    row.style.borderRadius = '10px';
-    row.style.boxShadow = `0 0 24px ${color}66`;
-    const tag = document.createElement('span');
+    row.style.transition = 'all .25s ease';
+    row.style.outline = `3px solid ${color}`;
+    row.style.outlineOffset = '2px';
+    row.style.boxShadow = `0 0 20px ${color}88`;
+    const tag = document.createElement('div');
     tag.textContent = badge;
-    tag.style.cssText = `display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:${color};color:#04131d;font-size:11px;font-weight:800;`;
-    row.appendChild(document.createElement('br'));
+    tag.style.cssText = `display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:${color};color:#ffffff;font-size:10.5px;font-weight:800;letter-spacing:.03em;`;
     row.appendChild(tag);
     return true;
   }, { matchText, color, badge });
@@ -158,45 +146,40 @@ export async function highlightMessage(page, matchText, { color = '#22d3ee', bad
  * @param {{ color?: string, badge?: string }} [options] - Accent color and badge label.
  * @returns {Promise<boolean>} True when a card was highlighted.
  */
-export async function highlightCard(page, title, { color = '#a855f7', badge = 'SIGNED ZERO-HTML CARD' } = {}) {
+export async function highlightCard(page, title, { color = '#7f66ff', badge = 'SIGNED ZERO-HTML CARD' } = {}) {
   return page.evaluate(({ title, color, badge }) => {
-    const cards = Array.from(
-      document.querySelectorAll('section[aria-labelledby="services-stream"] article')
-    );
+    const cards = Array.from(document.querySelectorAll('article.wa-card'));
     const card = cards.find((el) => (el.textContent || '').includes(title));
     if (!card) return false;
     card.style.transition = 'all .25s ease';
-    card.style.border = `2px solid ${color}`;
-    card.style.borderRadius = '10px';
-    card.style.padding = '12px 14px';
-    card.style.background = '#0f172a';
-    card.style.boxShadow = `0 0 24px ${color}66`;
+    card.style.outline = `3px solid ${color}`;
+    card.style.outlineOffset = '2px';
+    card.style.boxShadow = `0 0 22px ${color}66`;
     const tag = document.createElement('div');
     tag.textContent = badge;
-    tag.style.cssText = `display:inline-block;margin-bottom:8px;padding:3px 9px;border-radius:999px;background:${color};color:#04131d;font-size:11px;font-weight:800;`;
+    tag.style.cssText = `display:inline-block;margin-bottom:8px;padding:3px 9px;border-radius:999px;background:${color};color:#ffffff;font-size:10.5px;font-weight:800;letter-spacing:.03em;`;
     card.prepend(tag);
     return true;
   }, { title, color, badge });
 }
 
 /**
- * Highlights a status banner (dispatch confirmation or revocation receipt).
+ * Highlights a status line (dispatch confirmation or revocation receipt).
  *
  * @param {import('@playwright/test').Page} page - Target page.
- * @param {string} matchText - Text that identifies the banner.
+ * @param {string} matchText - Text that identifies the status line.
  * @param {string} [color] - Accent color.
- * @returns {Promise<boolean>} True when a banner was highlighted.
+ * @returns {Promise<boolean>} True when a status line was highlighted.
  */
-export async function highlightBanner(page, matchText, color = '#10b981') {
+export async function highlightBanner(page, matchText, color = '#00a884') {
   return page.evaluate(({ matchText, color }) => {
-    const banners = Array.from(document.querySelectorAll('.banner'));
-    const banner = banners.find((el) => (el.textContent || '').includes(matchText));
-    if (!banner) return false;
-    banner.style.transition = 'all .25s ease';
-    banner.style.border = `2px solid ${color}`;
-    banner.style.boxShadow = `0 0 22px ${color}66`;
-    banner.style.borderRadius = '10px';
-    banner.style.fontWeight = '700';
+    const nodes = Array.from(document.querySelectorAll('.wa-status'));
+    const node = nodes.find((el) => (el.textContent || '').includes(matchText));
+    if (!node) return false;
+    node.style.transition = 'all .25s ease';
+    node.style.outline = `2.5px solid ${color}`;
+    node.style.outlineOffset = '2px';
+    node.style.fontWeight = '700';
     return true;
   }, { matchText, color });
 }
