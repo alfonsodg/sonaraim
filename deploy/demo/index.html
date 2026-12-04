@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sonaraim — two-client federation demo</title>
+<style>
+  :root { --green:#008069; --teal:#00a884; --bg:#f0f2f5; --text:#111b21; --muted:#667781; --violet:#7f66ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+         background:var(--bg); color:var(--text); padding:32px 20px; }
+  .wrap { max-width:980px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:30px; }
+  h1 span { color:var(--green); }
+  .sub { color:var(--muted); margin:0 0 24px; font-size:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; }
+  .card { background:#fff; border:1px solid #e1e1de; border-radius:14px; padding:20px 22px; }
+  .card.bob { border-top:4px solid var(--teal); }
+  .card.alice { border-top:4px solid var(--green); }
+  .who { font-size:19px; font-weight:700; margin:0 0 4px; }
+  .where { color:var(--muted); font-size:13.5px; margin:0 0 14px; }
+  .btn { display:inline-block; background:var(--green); color:#fff; text-decoration:none;
+         padding:10px 18px; border-radius:999px; font-weight:600; font-size:14.5px; }
+  .btn:hover { background:#017561; }
+  .did { margin:14px 0 0; font-size:13.5px; color:var(--muted); }
+  .did code { background:#f0f2f5; border:1px solid #e1e1de; border-radius:6px; padding:2px 6px;
+              font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--text); }
+  .steps { margin:26px 0 0; background:#fff; border:1px solid #e1e1de; border-radius:14px; padding:20px 22px; }
+  .steps h2 { margin:0 0 12px; font-size:18px; }
+  ol { margin:0; padding-left:20px; line-height:1.75; font-size:15px; }
+  .links { margin:22px 0 0; font-size:14px; color:var(--muted); }
+  .links a { color:var(--green); }
+  .note { margin:18px 0 0; font-size:13.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sonaraim — <span>two clients, two federated nodes</span></h1>
+  <p class="sub">Open both clients side by side. A message sent from one reaches the other only because the two relay nodes federate.</p>
+
+  <div class="grid">
+    <div class="card alice">
+      <p class="who">Client 1 — Alice</p>
+      <p class="where">Web client bound to relay node 1</p>
+      <a class="btn" href="https://alice.sonaraim.apulab.info/login">Open Alice</a>
+      <p class="did">Sign in with DID <code>did:sonaraim:alice-live</code></p>
+    </div>
+    <div class="card bob">
+      <p class="who">Client 2 — Bob</p>
+      <p class="where">Web client bound to the federated relay node 2</p>
+      <a class="btn" href="https://bob.sonaraim.apulab.info/login">Open Bob</a>
+      <p class="did">Sign in with DID <code>did:sonaraim:bob-live</code></p>
+    </div>
+  </div>
+
+  <div class="steps">
+    <h2>How to test the federation</h2>
+    <ol>
+      <li>Open both clients and sign in with the DID shown on each card (Passkey ceremony, no password).</li>
+      <li>In Alice's <strong>Chats</strong> tab, send a message to <code>did:sonaraim:bob-live</code>.</li>
+      <li>In Bob's window press the refresh button of the conversation: the message arrives because node 1 replicated it to node 2.</li>
+      <li>Reply from Bob and refresh Alice to see the message travel back.</li>
+      <li>Alice's <strong>Empresas</strong> tab holds a signed business card from <code>did:web:clinic.example.com</code>; <em>Revoke Consent</em> returns a signed receipt and leaves the personal chats untouched.</li>
+    </ol>
+  </div>
+
+  <p class="links">
+    Relay node <a href="https://nodesonar.apulab.info/health">health</a> ·
+    B2B gateway <a href="https://b2bsonar.apulab.info/health">health</a> ·
+    Operator console <a href="https://adminsonar.apulab.info/login">sign-in</a> ·
+    Instant Clip <a href="https://sonaraim.apulab.info/c/kiroween-live-demo">no-install card</a> ·
+    Source <a href="https://github.com/alfonsodg/sonaraim">GitHub</a>
+  </p>
+  <p class="note">Every client is served by name on port 443; there are no port-based URLs.</p>
+</div>
+</body>
+</html>

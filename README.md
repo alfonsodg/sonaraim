@@ -16,6 +16,7 @@ Sonaraim is an open, high-performance messaging and interactive commerce platfor
 - **How Kiro Built Sonaraim**: [`KIRO_USAGE.md`](KIRO_USAGE.md) & [`docs/KIROWEEN_SUBMISSION.md`](docs/KIROWEEN_SUBMISSION.md)
 - **Live Public Endpoints (HTTPS / TLS)**:
   - **B2C App & Instant Web Clip**: [`https://sonaraim.apulab.info/health`](https://sonaraim.apulab.info/health) · [`/login`](https://sonaraim.apulab.info/login) · [`/c/kiroween-live-demo`](https://sonaraim.apulab.info/c/kiroween-live-demo)
+  - **Demo entry page (both clients)**: [`https://sonaraim.apulab.info/demo`](https://sonaraim.apulab.info/demo) — links Alice and Bob and lists the federation test
   - **Client 1 by name**: [`https://alice.sonaraim.apulab.info/health`](https://alice.sonaraim.apulab.info/health) · [`/login`](https://alice.sonaraim.apulab.info/login)
   - **Client 2 by name (federated node 2)**: [`https://bob.sonaraim.apulab.info/health`](https://bob.sonaraim.apulab.info/health) · [`/login`](https://bob.sonaraim.apulab.info/login) — bound to `sonaraim-node-2`, so a message from the first client arrives only because the nodes federate
   - **Admin Operator & Card Studio Console**: [`https://adminsonar.apulab.info/health`](https://adminsonar.apulab.info/health) · [`/login`](https://adminsonar.apulab.info/login)
