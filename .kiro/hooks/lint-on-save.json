@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "rust-fmt-and-clippy",
+      "description": "Run cargo fmt check on saved Rust source files across protocol, node, and b2b crates",
+      "trigger": "PostFileSave",
+      "matcher": "\\.rs$",
+      "action": {
+        "type": "command",
+        "command": "rustfmt --check {{filePath}}"
+      },
+      "timeout": 15,
+      "enabled": true
+    },
+    {
+      "name": "node-esm-syntax-check",
+      "description": "Validate Node.js ESM syntax on save for admin, app, and coordinator modules",
+      "trigger": "PostFileSave",
+      "matcher": "\\.mjs$",
+      "action": {
+        "type": "command",
+        "command": "node --check {{filePath}}"
+      },
+      "timeout": 10,
+      "enabled": true
+    },
+    {
+      "name": "markdown-lint",
+      "description": "Enforce markdownlint rules on documentation and Kiro specs",
+      "trigger": "PostFileSave",
+      "matcher": "\\.md$",
+      "action": {
+        "type": "command",
+        "command": "npx --yes markdownlint-cli2 {{filePath}}"
+      },
+      "timeout": 15,
+      "enabled": true
+    }
+  ]
+}
