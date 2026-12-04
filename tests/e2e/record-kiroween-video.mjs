@@ -2,22 +2,19 @@
 /**
  * @fileoverview Records the Kiroween 2026 demo video as ONE continuous screen take:
  *
- *  1. **Node topology & live configuration diagram** (full screen, self-animating) built from the
- *     live `/health` payloads and the sandbox env file (secrets stay masked).
- *  2. **Two independent browser clients side by side** — Client 1 (`did:sonaraim:alice-live`) and
- *     Client 2 (`did:sonaraim:bob-live`) — signing in with WebCrypto Ed25519 COSE Passkeys and
- *     exchanging live P2P messages through `sonaraim-node`, plus a signed Zero-HTML B2B card
- *     arriving in Alice's `Verified Services` stream and a 1-tap consent revocation.
+ *  1. **Stack architecture + federation** — the five services behind one TLS edge and the two
+ *     relay nodes that federate, with values read live from the deployment.
+ *  2. **Communication sequence** — the numbered path of a message between the two clients,
+ *     including the business card and the 1-tap revocation.
+ *  3. **Two live clients side by side** — Client 1 (Alice) on node 1 and Client 2 (Bob) on the
+ *     federated node 2, exchanging real P2P messages through the relay.
+ *  4. **Federation proof** — Bob's mailbox read from both nodes after the conversation.
  *
  * The take is captured from a virtual X display (`Xvfb` + `ffmpeg x11grab`), so both client
  * windows are real, independent Chromium instances with their own cookie jars and URL bars.
  *
  * Run on the Sandbox host only:
  *   node tests/e2e/record-kiroween-video.mjs
- *
- * Requirements: `Xvfb`, `ffmpeg` (x11grab + libx264 + libvpx-vp9), Playwright Chromium, the live
- * deployment reachable at the hosts in `./hosts.mjs`, and an env file with
- * `NODE_API_AUTH_TOKEN`, `B2B_BOOTSTRAP_API_KEY`, and `ADMIN_OPERATOR_TOKEN`.
  */
 
 import { chromium } from '@playwright/test';
@@ -44,12 +41,17 @@ const FPS = Number(process.env.VIDEO_FPS ?? 30);
 const ENV_FILE = process.env.SONARAIM_ENV_FILE ?? '/home/alfonsodg/sonaraim/.env';
 const OUT_DIR = process.env.VIDEO_OUT_DIR ?? '/home/alfonsodg/sonaraim-e2e/debug/video-out';
 const BASENAME = process.env.VIDEO_BASENAME ?? 'sonaraim-kiroween-demo';
-const DIAGRAM_MS = Number(process.env.DIAGRAM_MS ?? 15000);
-const ONLY_DIAGRAM = process.env.ONLY_DIAGRAM === '1';
+const APP2_URL = (process.env.E2E_APP2_URL ?? 'https://sonaraim.apulab.info:8443').replace(/\/+$/, '');
+const NODE1_RPC = process.env.NODE1_RPC ?? 'http://127.0.0.1:8031';
+const NODE2_RPC = process.env.NODE2_RPC ?? 'http://127.0.0.1:8032';
+const ARCH_MS = Number(process.env.ARCH_MS ?? 18000);
+const SEQ_MS = Number(process.env.SEQ_MS ?? 20000);
+const FED_MS = Number(process.env.FED_MS ?? 14000);
 
 const ALICE = { did: 'did:sonaraim:alice-live', label: 'CLIENT 1 · ALICE', accent: '#22d3ee' };
 const BOB = { did: 'did:sonaraim:bob-live', label: 'CLIENT 2 · BOB', accent: '#f59e0b' };
-const APP_HOST_LABEL = new URL(HOSTS.app).host;
+const APP1_HOST_LABEL = new URL(HOSTS.app).host;
+const APP2_HOST_LABEL = new URL(APP2_URL).host;
 
 const ALICE_MSG_1 = 'Hey Bob! Live E2EE P2P message from Alice over the Sonaraim relay.';
 const BOB_MSG_1 = 'Loud and clear Alice! Replying P2P with Sealed Sender privacy.';
@@ -101,10 +103,7 @@ function readTlsExpiry(host) {
   try {
     const out = execFileSync(
       'bash',
-      [
-        '-c',
-        `openssl s_client -connect ${host}:443 -servername ${host} </dev/null 2>/dev/null | openssl x509 -noout -enddate`,
-      ],
+      ['-c', `openssl s_client -connect ${host}:443 -servername ${host} </dev/null 2>/dev/null | openssl x509 -noout -enddate`],
       { encoding: 'utf8' }
     );
     const match = out.match(/notAfter=(.+)/);
@@ -114,9 +113,9 @@ function readTlsExpiry(host) {
   }
 }
 
-async function drainMailbox(did, token) {
+async function drainMailbox(rpcUrl, did, token) {
   try {
-    await fetch(`${HOSTS.node}/v1/relay/mailboxes/${encodeURIComponent(did)}/ack`, {
+    await fetch(`${rpcUrl}/v1/relay/mailboxes/${encodeURIComponent(did)}/ack`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -130,6 +129,22 @@ async function drainMailbox(did, token) {
   }
 }
 
+async function mailboxSnapshot(rpcUrl, did, token) {
+  const payload = await fetchJson(`${rpcUrl}/v1/relay/mailboxes/${encodeURIComponent(did)}`, {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  });
+  const items = Array.isArray(payload?.items)
+    ? payload.items
+    : Array.isArray(payload?.envelopes)
+      ? payload.envelopes
+      : [];
+  const last = items[items.length - 1];
+  return {
+    count: items.length,
+    lastEnvelopeId: String(last?.envelope_id ?? '—'),
+  };
+}
+
 async function dispatchB2bCard(env, recipientDid) {
   const card = {
     schema: 'sonaraim.card.v1',
@@ -138,9 +153,7 @@ async function dispatchB2bCard(env, recipientDid) {
     tenant_did: 'did:web:clinic.example.com',
     title: CARD_TITLE,
     components: [{ id: 'hdr_1', type: 'header', text: CARD_TITLE }],
-    actions: [
-      { id: 'act_1', type: 'submit_intent', label: CARD_ACTION, intentType: 'studio.card.submit' },
-    ],
+    actions: [{ id: 'act_1', type: 'submit_intent', label: CARD_ACTION, intentType: 'studio.card.submit' }],
   };
   try {
     const res = await fetch(`${HOSTS.b2b}/v1/messages`, {
@@ -182,19 +195,16 @@ function serveDiagram(html) {
 }
 
 function startXvfb() {
-  return spawn(
-    'Xvfb',
-    [DISPLAY_NUM, '-screen', '0', `${SCREEN_W}x${SCREEN_H}x24`, '-nolisten', 'tcp'],
-    { stdio: 'ignore' }
-  );
+  return spawn('Xvfb', [DISPLAY_NUM, '-screen', '0', `${SCREEN_W}x${SCREEN_H}x24`, '-nolisten', 'tcp'], {
+    stdio: 'ignore',
+  });
 }
 
 function startRecorder(outFile) {
   return spawn(
     'ffmpeg',
     [
-      '-y',
-      '-f', 'x11grab',
+      '-y', '-f', 'x11grab',
       '-framerate', String(FPS),
       '-video_size', `${SCREEN_W}x${SCREEN_H}`,
       '-draw_mouse', '0',
@@ -221,8 +231,6 @@ function extractFrame(videoFile, seconds, outFile) {
 }
 
 async function launchWindow({ x, width, height, hideChrome = false }) {
-  // Chromium draws ~88px of window chrome; shifting the window up by that amount puts the
-  // page viewport exactly on the visible screen area (used for the chrome-free diagram).
   const chromeHeight = hideChrome ? 88 : 0;
   const browser = await chromium.launch({
     headless: false,
@@ -240,16 +248,30 @@ async function launchWindow({ x, width, height, hideChrome = false }) {
   return { browser, context, page };
 }
 
-async function rechrome(page, client) {
+async function openDiagramWindow(live, scene) {
+  const { server, url } = await serveDiagram(buildDiagramHtml(live, scene));
+  const window = await launchWindow({ x: 0, width: SCREEN_W, height: SCREEN_H, hideChrome: true });
+  await window.page.goto(`${url}#manual`, { waitUntil: 'load' });
+  await sleep(1200);
+  return { server, window, scene };
+}
+
+async function closeDiagram(diagram) {
+  if (!diagram) return;
+  await diagram.window.browser.close().catch(() => {});
+  diagram.server.close();
+}
+
+async function rechrome(page, client, hostLabel) {
   await injectClientChrome(page, {
     label: client.label,
     did: client.did,
     accent: client.accent,
-    url: APP_HOST_LABEL,
+    url: hostLabel,
   });
 }
 
-async function sendMessage(page, client, recipientDid, text) {
+async function sendMessage(page, client, hostLabel, recipientDid, text) {
   const recipientInput = page.locator('input[name="recipientDid"]');
   const textInput = page.locator('input[name="text"]');
   await recipientInput.click();
@@ -263,49 +285,39 @@ async function sendMessage(page, client, recipientDid, text) {
   await page.locator('#send-message-button').click();
   await page.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 20000 });
   await page.mouse.move(240, 620);
-  await rechrome(page, client);
+  await rechrome(page, client, hostLabel);
   await highlightBanner(page, 'dispatched', '#00a884');
 }
 
-async function refreshMailbox(page, client, selector = '#refresh-mailbox') {
+async function refreshMailbox(page, client, hostLabel, selector = '#refresh-mailbox') {
   const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
   await page.locator(selector).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
   await page.mouse.move(240, 620);
-  await rechrome(page, client);
+  await rechrome(page, client, hostLabel);
 }
 
-async function openTab(page, client, tabName) {
+async function openTab(page, client, hostLabel, tabName) {
   const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
   await page.locator(`a.wa-tab:has-text("${tabName}")`).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
   await page.mouse.move(240, 620);
-  await rechrome(page, client);
-}
-
-async function openDiagramWindow(live) {
-  const { server, url } = await serveDiagram(buildDiagramHtml(live));
-  const window = await launchWindow({
-    x: 0,
-    width: SCREEN_W,
-    height: SCREEN_H,
-    hideChrome: true,
-  });
-  await window.page.goto(`${url}#manual`, { waitUntil: 'load' });
-  await sleep(1200);
-  return { server, window };
+  await rechrome(page, client, hostLabel);
 }
 
 async function sceneClients(alice, bob, env) {
+  const aliceHost = APP1_HOST_LABEL;
+  const bobHost = APP2_HOST_LABEL;
+
   try {
     await Promise.all([
       alice.page.goto(`${HOSTS.app}/login`, { waitUntil: 'domcontentloaded' }),
-      bob.page.goto(`${HOSTS.app}/login`, { waitUntil: 'domcontentloaded' }),
+      bob.page.goto(`${APP2_URL}/login`, { waitUntil: 'domcontentloaded' }),
     ]);
-    await rechrome(alice.page, ALICE);
-    await rechrome(bob.page, BOB);
+    await rechrome(alice.page, ALICE, aliceHost);
+    await rechrome(bob.page, BOB, bobHost);
     await highlightSelector(alice.page, 'section[aria-labelledby="passkey-login"]', ALICE.accent);
     await highlightSelector(bob.page, 'section[aria-labelledby="passkey-login"]', BOB.accent);
     await sleep(2600);
@@ -319,94 +331,92 @@ async function sceneClients(alice, bob, env) {
 
     await alice.page.locator('#passkey-login-button').click();
     await alice.page.waitForURL('**/inbox**', { timeout: 25000 });
-    await rechrome(alice.page, ALICE);
+    await rechrome(alice.page, ALICE, aliceHost);
     await sleep(900);
     await bob.page.locator('#passkey-login-button').click();
     await bob.page.waitForURL('**/inbox**', { timeout: 25000 });
-    await rechrome(bob.page, BOB);
+    await rechrome(bob.page, BOB, bobHost);
 
     await highlightSelector(alice.page, '#active-user-did', ALICE.accent);
     await highlightSelector(bob.page, '#active-user-did', BOB.accent);
-    await sleep(3800);
+    await sleep(3600);
     mark('both-authenticated');
 
-    await sendMessage(alice.page, ALICE, BOB.did, ALICE_MSG_1);
+    await sendMessage(alice.page, ALICE, aliceHost, BOB.did, ALICE_MSG_1);
     mark('alice-sent-1');
-    await sleep(3400);
+    await sleep(3200);
 
-    await refreshMailbox(bob.page, BOB);
+    await refreshMailbox(bob.page, BOB, bobHost);
     await highlightMessage(bob.page, ALICE_MSG_1, {
-      color: '#22d3ee',
-      badge: 'RECEIVED LIVE FROM ALICE',
+      color: '#00a884',
+      badge: 'RECEIVED ON NODE-2 VIA FEDERATION',
     });
     mark('bob-received-1');
-    await sleep(5000);
+    await sleep(4800);
 
-    await sendMessage(bob.page, BOB, ALICE.did, BOB_MSG_1);
+    await sendMessage(bob.page, BOB, bobHost, ALICE.did, BOB_MSG_1);
     mark('bob-replied-1');
-    await sleep(3400);
+    await sleep(3200);
 
-    await refreshMailbox(alice.page, ALICE);
+    await refreshMailbox(alice.page, ALICE, aliceHost);
     await highlightMessage(alice.page, BOB_MSG_1, {
       color: '#f59e0b',
-      badge: 'RECEIVED LIVE FROM BOB',
+      badge: 'RECEIVED ON NODE-1 VIA FEDERATION',
     });
     mark('alice-received-1');
-    await sleep(5000);
+    await sleep(4800);
 
-    await sendMessage(alice.page, ALICE, BOB.did, ALICE_MSG_2);
+    await sendMessage(alice.page, ALICE, aliceHost, BOB.did, ALICE_MSG_2);
     mark('alice-sent-2');
-    await sleep(2800);
+    await sleep(2600);
 
-    await refreshMailbox(bob.page, BOB);
+    await refreshMailbox(bob.page, BOB, bobHost);
     await highlightMessage(bob.page, ALICE_MSG_2, {
-      color: '#22d3ee',
-      badge: 'RECEIVED LIVE FROM ALICE',
+      color: '#00a884',
+      badge: 'RECEIVED ON NODE-2 VIA FEDERATION',
     });
     mark('bob-received-2');
-    await sleep(4200);
+    await sleep(4000);
 
-    await sendMessage(bob.page, BOB, ALICE.did, BOB_MSG_2);
+    await sendMessage(bob.page, BOB, bobHost, ALICE.did, BOB_MSG_2);
     mark('bob-replied-2');
-    await sleep(2800);
+    await sleep(2600);
 
-    await refreshMailbox(alice.page, ALICE);
+    await refreshMailbox(alice.page, ALICE, aliceHost);
     await highlightMessage(alice.page, BOB_MSG_2, {
       color: '#f59e0b',
-      badge: 'RECEIVED LIVE FROM BOB',
+      badge: 'RECEIVED ON NODE-1 VIA FEDERATION',
     });
     mark('alice-received-2');
-    await sleep(4400);
+    await sleep(4200);
 
     const dispatch = await dispatchB2bCard(env, ALICE.did);
-    console.log(
-      `[b2b] dispatch status=${dispatch.status} route=${dispatch.data?.route} relayed=${dispatch.data?.relayed}`
-    );
+    console.log(`[b2b] dispatch status=${dispatch.status} route=${dispatch.data?.route} relayed=${dispatch.data?.relayed}`);
     await sleep(1500);
-    await openTab(alice.page, ALICE, 'Empresas');
-    await refreshMailbox(alice.page, ALICE, '#refresh-services');
+    await openTab(alice.page, ALICE, aliceHost, 'Empresas');
+    await refreshMailbox(alice.page, ALICE, aliceHost, '#refresh-services');
     const cardVisible = await highlightCard(alice.page, CARD_TITLE, {
       color: '#7f66ff',
       badge: 'SIGNED ZERO-HTML CARD · did:web:clinic.example.com',
     });
     console.log(`[b2b] card visible in Alice Verified Services: ${cardVisible}`);
     mark('b2b-card');
-    await sleep(6000);
+    await sleep(5500);
 
     await alice.page.locator('button.revoke').first().click();
     await alice.page.waitForSelector('.wa-status:has-text("Consent revoked for")', { timeout: 20000 });
-    await rechrome(alice.page, ALICE);
+    await rechrome(alice.page, ALICE, aliceHost);
     await highlightBanner(alice.page, 'Consent revoked for', '#f6a821');
     mark('revoked');
-    await sleep(5500);
+    await sleep(5000);
 
-    await openTab(alice.page, ALICE, 'Chats');
+    await openTab(alice.page, ALICE, aliceHost, 'Chats');
     await highlightMessage(alice.page, BOB_MSG_2, {
       color: '#f59e0b',
       badge: 'CHATS UNTOUCHED AFTER REVOCATION',
     });
     mark('chats-intact');
-    await sleep(5000);
+    await sleep(4500);
   } finally {
     await alice.browser.close();
     await bob.browser.close();
@@ -414,46 +424,33 @@ async function sceneClients(alice, bob, env) {
 }
 
 async function collectLiveFacts(env) {
-  const [node, b2b, app] = await Promise.all([
+  const token = env.NODE_API_AUTH_TOKEN;
+  const auth = token ? { Authorization: `Bearer ${token}` } : {};
+  const [node, node2, app, app2, peers1, peers2] = await Promise.all([
     fetchJson(`${HOSTS.node}/health`),
-    fetchJson(`${HOSTS.b2b}/health`),
+    fetchJson(`${NODE2_RPC}/health`),
     fetchJson(`${HOSTS.app}/health`),
+    fetchJson(`${APP2_URL}/health`),
+    fetchJson(`${NODE1_RPC}/v1/p2p/peers`, auth),
+    fetchJson(`${NODE2_RPC}/v1/p2p/peers`, auth),
   ]);
   return {
     node,
-    b2b,
+    node2,
+    b2b: await fetchJson(`${HOSTS.b2b}/health`),
     app,
+    app2,
+    peers1: Array.isArray(peers1?.peers) ? peers1.peers.length : 0,
+    peers2: Array.isArray(peers2?.peers) ? peers2.peers.length : 0,
     env: {
-      NODE_IMAGE: env.NODE_IMAGE,
-      B2B_IMAGE: env.B2B_IMAGE,
-      ADMIN_IMAGE: env.ADMIN_IMAGE,
-      APP_WEB_IMAGE: env.APP_WEB_IMAGE,
       NODE_HTTP_PORT: env.NODE_HTTP_PORT,
       NODE_P2P_PORT: env.NODE_P2P_PORT,
       B2B_HTTP_PORT: env.B2B_HTTP_PORT,
-      B2B_GRPC_PORT: env.B2B_GRPC_PORT,
       ADMIN_HTTP_PORT: env.ADMIN_HTTP_PORT,
       APP_WEB_PORT: env.APP_WEB_PORT,
-      NODE_ENVELOPE_TTL_SECONDS: env.NODE_ENVELOPE_TTL_SECONDS,
-      NODE_SIGNING_KEY_PATH: env.NODE_SIGNING_KEY_PATH,
-      B2B_PROMO_RATE_LIMIT_RPS: env.B2B_PROMO_RATE_LIMIT_RPS,
-      B2B_INSTANT_CLIP_BASE_URL: env.B2B_INSTANT_CLIP_BASE_URL,
-      B2B_BOOTSTRAP_TENANT_DID: env.B2B_BOOTSTRAP_TENANT_DID,
-      SONARAIM_REQUIRE_AUTH: env.SONARAIM_REQUIRE_AUTH,
-      NODE_DATA_VOLUME_PATH: env.NODE_DATA_VOLUME_PATH,
-      B2B_DATA_VOLUME_PATH: env.B2B_DATA_VOLUME_PATH,
+      APP2_WEB_PORT: env.APP2_WEB_PORT,
     },
-    secretsSet: Object.fromEntries(
-      [
-        'NODE_API_AUTH_TOKEN',
-        'B2B_NODE_API_TOKEN',
-        'B2B_KMS_MASTER_KEY',
-        'APP_SESSION_SECRET',
-        'ADMIN_OPERATOR_TOKEN',
-        'B2B_BOOTSTRAP_API_KEY',
-      ].map((key) => [key, Boolean(env[key] && env[key].trim())])
-    ),
-    tlsExpires: readTlsExpiry(APP_HOST_LABEL),
+    tlsExpires: readTlsExpiry(APP1_HOST_LABEL),
     generatedAt: `${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`,
   };
 }
@@ -466,15 +463,7 @@ function finalizeVideo(rawFile) {
   });
   execFileSync(
     'ffmpeg',
-    [
-      '-y', '-i', rawFile,
-      '-c:v', 'libvpx-vp9',
-      '-b:v', '0',
-      '-crf', '34',
-      '-row-mt', '1',
-      '-pix_fmt', 'yuv420p',
-      finalWebm,
-    ],
+    ['-y', '-i', rawFile, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '34', '-row-mt', '1', '-pix_fmt', 'yuv420p', finalWebm],
     { stdio: 'ignore' }
   );
   return { finalMp4, finalWebm };
@@ -482,8 +471,8 @@ function finalizeVideo(rawFile) {
 
 function extractVerificationFrames(finalMp4) {
   const wanted = [
-    ['diagram-start', 11],
-    ['diagram-end', -1],
+    ['architecture', 12],
+    ['sequence', 14],
     ['both-authenticated', 1.2],
     ['alice-sent-1', 1.5],
     ['bob-received-1', 1.5],
@@ -491,13 +480,12 @@ function extractVerificationFrames(finalMp4) {
     ['alice-received-2', 1.5],
     ['b2b-card', 2],
     ['revoked', 1.5],
-    ['chats-intact', 1.5],
+    ['federation', 6],
   ];
   for (const [index, [name, offset]] of wanted.entries()) {
     const found = marks.find((m) => m.name === name);
     if (!found) continue;
-    const seconds = Math.max(0, found.t + offset);
-    extractFrame(finalMp4, seconds, path.join(OUT_DIR, `frame-${index + 1}-${name}.png`));
+    extractFrame(finalMp4, Math.max(0, found.t + offset), path.join(OUT_DIR, `frame-${index + 1}-${name}.png`));
   }
 }
 
@@ -509,11 +497,11 @@ async function main() {
   console.log('Collecting live deployment facts...');
   const live = await collectLiveFacts(env);
 
-  if (!ONLY_DIAGRAM) {
-    console.log('Draining demo mailboxes...');
-    await drainMailbox(ALICE.did, env.NODE_API_AUTH_TOKEN);
-    await drainMailbox(BOB.did, env.NODE_API_AUTH_TOKEN);
-  }
+  console.log('Draining demo mailboxes on both nodes...');
+  await drainMailbox(NODE1_RPC, ALICE.did, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE1_RPC, BOB.did, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE2_RPC, ALICE.did, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE2_RPC, BOB.did, env.NODE_API_AUTH_TOKEN);
 
   console.log(`Starting Xvfb on ${DISPLAY_NUM} (${SCREEN_W}x${SCREEN_H})...`);
   const xvfb = startXvfb();
@@ -524,32 +512,47 @@ async function main() {
   let diagram = null;
 
   try {
-    diagram = await openDiagramWindow(live);
+    diagram = await openDiagramWindow(live, 'architecture');
     recorder = startRecorder(rawFile);
     recorderStartedAt = Date.now();
-    mark('diagram-start');
+    mark('architecture');
     await diagram.window.page.evaluate(() => window.__sonaraimStartDiagram());
-    await sleep(DIAGRAM_MS);
-    mark('diagram-end');
+    await sleep(ARCH_MS);
 
-    if (ONLY_DIAGRAM) {
-      await sleep(1500);
-    } else {
-      const [aliceWin, bobWin] = await Promise.all([
-        launchWindow({ x: 0, width: HALF_W, height: SCREEN_H }),
-        launchWindow({ x: HALF_W, width: HALF_W, height: SCREEN_H }),
-      ]);
-      await diagram.window.browser.close();
-      diagram.server.close();
-      diagram = null;
-      mark('clients-visible');
-      await sceneClients(aliceWin, bobWin, env);
-    }
+    const nextDiagram = await openDiagramWindow(live, 'sequence');
+    await closeDiagram(diagram);
+    diagram = nextDiagram;
+    mark('sequence');
+    await diagram.window.page.evaluate(() => window.__sonaraimStartDiagram());
+    await sleep(SEQ_MS);
+
+    const [aliceWin, bobWin] = await Promise.all([
+      launchWindow({ x: 0, width: HALF_W, height: SCREEN_H }),
+      launchWindow({ x: HALF_W, width: HALF_W, height: SCREEN_H }),
+    ]);
+    await closeDiagram(diagram);
+    diagram = null;
+    mark('clients-visible');
+    await sceneClients(aliceWin, bobWin, env);
+
+    const [node1Snap, node2Snap] = await Promise.all([
+      mailboxSnapshot(NODE1_RPC, BOB.did, env.NODE_API_AUTH_TOKEN),
+      mailboxSnapshot(NODE2_RPC, BOB.did, env.NODE_API_AUTH_TOKEN),
+    ]);
+    live.federationProof = {
+      mailbox: BOB.did,
+      node1Envelopes: node1Snap.count,
+      node2Envelopes: node2Snap.count,
+      lastEnvelopeId: node2Snap.lastEnvelopeId,
+    };
+    console.log(`[federation] node-1=${node1Snap.count} node-2=${node2Snap.count} last=${node2Snap.lastEnvelopeId}`);
+
+    diagram = await openDiagramWindow(live, 'federation');
+    mark('federation');
+    await diagram.window.page.evaluate(() => window.__sonaraimStartDiagram());
+    await sleep(FED_MS);
   } finally {
-    if (diagram) {
-      await diagram.window.browser.close().catch(() => {});
-      diagram.server.close();
-    }
+    await closeDiagram(diagram);
     if (recorder) {
       await stopRecorder(recorder);
       console.log('Recorder stopped.');
