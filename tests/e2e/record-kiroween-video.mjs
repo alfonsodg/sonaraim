@@ -250,14 +250,19 @@ async function rechrome(page, client) {
 }
 
 async function sendMessage(page, client, recipientDid, text) {
-  await page.locator('input[name="recipientDid"]').click();
-  await page.locator('input[name="recipientDid"]').pressSequentially(recipientDid, { delay: 32 });
+  const recipientInput = page.locator('input[name="recipientDid"]');
+  const textInput = page.locator('input[name="text"]');
+  await recipientInput.click();
+  await recipientInput.fill('');
+  await recipientInput.pressSequentially(recipientDid, { delay: 32 });
   await sleep(600);
-  await page.locator('input[name="text"]').click();
-  await page.locator('input[name="text"]').pressSequentially(text, { delay: 26 });
+  await textInput.click();
+  await textInput.fill('');
+  await textInput.pressSequentially(text, { delay: 26 });
   await sleep(1100);
   await page.locator('#send-message-button').click();
   await page.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 20000 });
+  await page.mouse.move(240, 620);
   await rechrome(page, client);
   await highlightBanner(page, 'dispatched', '#00a884');
 }
@@ -267,6 +272,7 @@ async function refreshMailbox(page, client, selector = '#refresh-mailbox') {
   await page.locator(selector).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
+  await page.mouse.move(240, 620);
   await rechrome(page, client);
 }
 
@@ -275,6 +281,7 @@ async function openTab(page, client, tabName) {
   await page.locator(`a.wa-tab:has-text("${tabName}")`).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
+  await page.mouse.move(240, 620);
   await rechrome(page, client);
 }
 
