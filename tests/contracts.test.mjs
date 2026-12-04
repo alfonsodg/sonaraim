@@ -6,9 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadJsonFile, validateSonaraimCard } from "../src/validate_contracts.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("configs/schemas/sonaraim-card.schema.json is valid JSON Schema 2020-12", () => {
   const schema = loadJsonFile(path.join(ROOT, "configs/schemas/sonaraim-card.schema.json"));
