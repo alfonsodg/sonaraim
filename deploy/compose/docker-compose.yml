@@ -137,6 +137,58 @@ services:
       APP_SESSION_SECRET: ${APP_SESSION_SECRET:-}
       SONARAIM_REQUIRE_AUTH: ${SONARAIM_REQUIRE_AUTH:-false}
 
+  # Federated peer relay (issue #29): proves cross-node envelope replication and
+  # Key Transparency gossip. Peers are registered at runtime with
+  # deploy/scripts/register-federation-peers.sh (the mesh is in-memory).
+  sonaraim-node-2:
+    image: ${NODE_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NODE2_HTTP_PORT}:${NODE2_HTTP_PORT}"
+      - "${NODE2_P2P_PORT}:${NODE2_P2P_PORT}/udp"
+    environment:
+      SONARAIM_ENV: ${SONARAIM_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      NODE_ID: ${NODE2_ID}
+      NODE_HTTP_HOST: ${NODE_HTTP_HOST}
+      NODE_HTTP_PORT: ${NODE2_HTTP_PORT}
+      NODE_P2P_LISTEN_ADDR: ${NODE2_P2P_LISTEN_ADDR}
+      NODE_BOOTSTRAP_PEERS: ${NODE2_BOOTSTRAP_PEERS}
+      NODE_SIGNING_KEY_PATH: ${NODE2_SIGNING_KEY_PATH}
+      NODE_ENVELOPE_TTL_SECONDS: ${NODE_ENVELOPE_TTL_SECONDS}
+      NODE_API_AUTH_TOKEN: ${NODE_API_AUTH_TOKEN:-}
+      NODE_PSI_SERVER_SECRET: ${NODE_PSI_SERVER_SECRET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_BUCKET_MEDIA: ${S3_BUCKET_MEDIA:-}
+      S3_BUCKET_VAULT: ${S3_BUCKET_VAULT:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ${NODE2_DATA_VOLUME_PATH}:/var/lib/sonaraim
+
+  # Second client instance bound to the federated node, so a demo can show two
+  # clients on two different relays exchanging messages through federation.
+  sonaraim-app-web-2:
+    image: ${APP_WEB_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      - sonaraim-node-2
+    ports:
+      - "127.0.0.1:${APP2_WEB_PORT}:${APP2_WEB_PORT}"
+    environment:
+      SONARAIM_APP_HOST: ${SONARAIM_APP_HOST}
+      SONARAIM_APP_PORT: ${APP2_WEB_PORT}
+      NODE_API_BASE_URL: http://sonaraim-node-2:${NODE2_HTTP_PORT}
+      NODE_API_AUTH_TOKEN: ${NODE_API_AUTH_TOKEN:-}
+      PUBLIC_LIVEKIT_URL: ${PUBLIC_LIVEKIT_URL}
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:-}
+      SONARAIM_REQUIRE_AUTH: ${SONARAIM_REQUIRE_AUTH:-false}
+
   livekit:
     image: ${LIVEKIT_IMAGE:-livekit/livekit-server:latest}
     profiles: ["calls"]
