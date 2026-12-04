@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "sonaraim-contract-suite",
+      "description": "Run cross-service JSON Schema, compose, and Zero-HTML contract tests whenever schemas, samples, or compose files change",
+      "trigger": "PostFileSave",
+      "matcher": "(configs/schemas/.*\\.json|samples/.*|deploy/compose/docker-compose\\.yml|src/validate_contracts\\.mjs)$",
+      "action": {
+        "type": "command",
+        "command": "node --test tests/contracts.test.mjs"
+      },
+      "timeout": 20,
+      "enabled": true
+    }
+  ]
+}

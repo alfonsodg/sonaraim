@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "sonaraim-steering-guard",
+      "description": "Enforce Zero-HTML, Zero-Hardcode, TDD, and issue-linked commits on every prompt",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "agent",
+        "prompt": "SONARAIM MANDATORY STEERING:\n1. Zero-HTML invariant: never allow raw HTML, <script>, <iframe>, or javascript: URIs inside SonaraimCard components.\n2. Zero-Hardcode invariant: all hosts, ports, secrets, and tokens come from environment variables.\n3. Fail-closed auth: all protected endpoints must reject unauthenticated requests with 401 and use constant-time token comparison.\n4. Strict TDD: write or update the failing test (cargo test, node --test, or Playwright E2E) before modifying production code.\n5. Modularity: keep source files under 300 lines and reference the tracking issue (#N) in every Conventional Commit."
+      },
+      "enabled": true
+    }
+  ]
+}

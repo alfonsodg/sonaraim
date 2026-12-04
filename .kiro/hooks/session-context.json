@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "load-sonaraim-context",
+      "description": "Load Sonaraim steering documents and spec status at session start",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "agent",
+        "prompt": "Session initialized for Sonaraim (Frankenstein polyglot messaging & verifiable commerce ecosystem).\n1. Review .kiro/steering/product.md, .kiro/steering/tech.md, and .kiro/steering/security-and-contracts.md.\n2. Inspect active module specifications under .kiro/specs/.\n3. Verify cross-service contracts with `node --test tests/contracts.test.mjs` before proposing cross-cutting changes."
+      },
+      "enabled": true
+    }
+  ]
+}
