@@ -68,10 +68,15 @@ Sonaraim resolves both challenges by decoupling **Real-Time Encrypted Transport 
 |             v                        v                           v                |
 |  +---------------------+  +---------------------+  +---------------------------+  |
 |  |   PostgreSQL 17     |  |      Valkey 9       |  |     S3 / MinIO / R2       |  |
-|  | (B2B Tenant State)  |  | (Rate Limit/Cache)  |  | (Encrypted Media/ZK Vault)|  |
+|  | (Provisioned, idle) |  | (Queues + Limits)   |  | (Encrypted Media/ZK Vault)|  |
 |  +---------------------+  +---------------------+  +---------------------------+  |
 +-----------------------------------------------------------------------------------+
 ```
+
+> **Where state actually lives today**: `sonaraim-node` persists envelopes and identity records in its
+> domain-split WAL plus Valkey queues, and `sonaraim-b2b` persists tenant and consent state in hashed JSONL
+> snapshots on its own volume. PostgreSQL 17 is provisioned by the stack and its DSN is passed to both
+> services, but no service opens a connection yet — it is roadmap, not current state.
 
 ---
 
