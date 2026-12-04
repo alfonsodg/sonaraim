@@ -2,16 +2,17 @@
 /**
  * @fileoverview Records the Kiroween 2026 demo video as ONE continuous screen take:
  *
- *  1. **Stack architecture + federation** — the five services behind one TLS edge and the two
- *     relay nodes that federate, with values read live from the deployment.
- *  2. **Communication sequence** — the numbered path of a message between the two clients,
- *     including the business card and the 1-tap revocation.
+ *  1. **Stack architecture + federation** — animated hub diagram with packets flowing into the
+ *     relay and between the two federated nodes (live counters).
+ *  2. **Communication sequence** — the numbered path of a message, with the active step cycling.
  *  3. **Two live clients side by side** — Client 1 (Alice) on node 1 and Client 2 (Bob) on the
- *     federated node 2, exchanging real P2P messages through the relay.
- *  4. **Federation proof** — Bob's mailbox read from both nodes after the conversation.
+ *     federated node 2, one fast round of real P2P messages, then the business card in the
+ *     `Empresas` tab and a 1-tap revocation.
+ *  4. **Federation proof** — Bob's mailbox read from both nodes.
  *
  * The take is captured from a virtual X display (`Xvfb` + `ffmpeg x11grab`), so both client
- * windows are real, independent Chromium instances with their own cookie jars and URL bars.
+ * windows are real, independent Chromium instances showing the real product UI (no injected
+ * banners or badges).
  *
  * Run on the Sandbox host only:
  *   node tests/e2e/record-kiroween-video.mjs
@@ -24,14 +25,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { HOSTS } from './hosts.mjs';
 import { buildDiagramHtml } from './demoDiagram.mjs';
-import {
-  highlightBanner,
-  highlightCard,
-  highlightMessage,
-  highlightSelector,
-  injectClientChrome,
-  installClickRipple,
-} from './demoClientChrome.mjs';
+import { installClickRipple } from './demoClientChrome.mjs';
 
 const SCREEN_W = Number(process.env.SCREEN_W ?? 1600);
 const SCREEN_H = Number(process.env.SCREEN_H ?? 900);
@@ -44,19 +38,15 @@ const BASENAME = process.env.VIDEO_BASENAME ?? 'sonaraim-kiroween-demo';
 const APP2_URL = (process.env.E2E_APP2_URL ?? 'https://sonaraim.apulab.info:8443').replace(/\/+$/, '');
 const NODE1_RPC = process.env.NODE1_RPC ?? 'http://127.0.0.1:8031';
 const NODE2_RPC = process.env.NODE2_RPC ?? 'http://127.0.0.1:8032';
-const ARCH_MS = Number(process.env.ARCH_MS ?? 18000);
-const SEQ_MS = Number(process.env.SEQ_MS ?? 20000);
-const FED_MS = Number(process.env.FED_MS ?? 14000);
+const ARCH_MS = Number(process.env.ARCH_MS ?? 10000);
+const SEQ_MS = Number(process.env.SEQ_MS ?? 10000);
+const FED_MS = Number(process.env.FED_MS ?? 8000);
+const TYPE_DELAY = Number(process.env.TYPE_DELAY ?? 12);
 
-const ALICE = { did: 'did:sonaraim:alice-live', label: 'CLIENT 1 · ALICE', accent: '#22d3ee' };
-const BOB = { did: 'did:sonaraim:bob-live', label: 'CLIENT 2 · BOB', accent: '#f59e0b' };
-const APP1_HOST_LABEL = new URL(HOSTS.app).host;
-const APP2_HOST_LABEL = new URL(APP2_URL).host;
-
-const ALICE_MSG_1 = 'Hey Bob! Live E2EE P2P message from Alice over the Sonaraim relay.';
-const BOB_MSG_1 = 'Loud and clear Alice! Replying P2P with Sealed Sender privacy.';
-const ALICE_MSG_2 = 'Second message: dinner at 8?';
-const BOB_MSG_2 = 'Yes — 8pm works. See you there!';
+const ALICE_DID = 'did:sonaraim:alice-live';
+const BOB_DID = 'did:sonaraim:bob-live';
+const ALICE_MSG = 'Hey Bob! Encrypted P2P from Alice.';
+const BOB_MSG = 'Loud and clear, Alice!';
 const CARD_TITLE = 'Kiroween Lab Results & Appointment';
 const CARD_ACTION = 'Confirm Appointment';
 
@@ -139,47 +129,8 @@ async function mailboxSnapshot(rpcUrl, did, token) {
       ? payload.envelopes
       : [];
   const last = items[items.length - 1];
-  return {
-    count: items.length,
-    lastEnvelopeId: String(last?.envelope_id ?? '—'),
-  };
+  return { count: items.length, lastEnvelopeId: String(last?.envelope_id ?? '—') };
 }
-
-async function dispatchB2bCard(env, recipientDid) {
-  const card = {
-    schema: 'sonaraim.card.v1',
-    card_id: 'card_kiroween_demo_v1',
-    version: '1.0.0',
-    tenant_did: 'did:web:clinic.example.com',
-    title: CARD_TITLE,
-    components: [{ id: 'hdr_1', type: 'header', text: CARD_TITLE }],
-    actions: [{ id: 'act_1', type: 'submit_intent', label: CARD_ACTION, intentType: 'studio.card.submit' }],
-  };
-  try {
-    const res = await fetch(`${HOSTS.b2b}/v1/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.B2B_BOOTSTRAP_API_KEY ?? ''}`,
-      },
-      body: JSON.stringify({
-        recipientDid,
-        recipient_did: recipientDid,
-        to: recipientDid,
-        onboarded: true,
-        card,
-        cardTitle: CARD_TITLE,
-        actionLabel: CARD_ACTION,
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    const data = await res.json().catch(() => null);
-    return { status: res.status, data };
-  } catch (err) {
-    return { status: 0, data: { error: String(err?.message ?? err) } };
-  }
-}
-
 
 /**
  * Registers the two relay nodes as peers of each other. The peer mesh is in-memory, so this
@@ -225,6 +176,41 @@ async function registerFederationPeers(env) {
     } catch (err) {
       console.log(`[federation] peer registration failed on ${target}: ${String(err?.message ?? err)}`);
     }
+  }
+}
+
+async function dispatchB2bCard(env, recipientDid) {
+  const card = {
+    schema: 'sonaraim.card.v1',
+    card_id: 'card_kiroween_demo_v1',
+    version: '1.0.0',
+    tenant_did: 'did:web:clinic.example.com',
+    title: CARD_TITLE,
+    components: [{ id: 'hdr_1', type: 'header', text: CARD_TITLE }],
+    actions: [{ id: 'act_1', type: 'submit_intent', label: CARD_ACTION, intentType: 'studio.card.submit' }],
+  };
+  try {
+    const res = await fetch(`${HOSTS.b2b}/v1/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.B2B_BOOTSTRAP_API_KEY ?? ''}`,
+      },
+      body: JSON.stringify({
+        recipientDid,
+        recipient_did: recipientDid,
+        to: recipientDid,
+        onboarded: true,
+        card,
+        cardTitle: CARD_TITLE,
+        actionLabel: CARD_ACTION,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = await res.json().catch(() => null);
+    return { status: res.status, data };
+  } catch (err) {
+    return { status: 0, data: { error: String(err?.message ?? err) } };
   }
 }
 
@@ -300,7 +286,7 @@ async function openDiagramWindow(live, scene) {
   const { server, url } = await serveDiagram(buildDiagramHtml(live, scene));
   const window = await launchWindow({ x: 0, width: SCREEN_W, height: SCREEN_H, hideChrome: true });
   await window.page.goto(`${url}#manual`, { waitUntil: 'load' });
-  await sleep(1200);
+  await sleep(700);
   return { server, window, scene };
 }
 
@@ -310,161 +296,85 @@ async function closeDiagram(diagram) {
   diagram.server.close();
 }
 
-async function rechrome(page, client, hostLabel) {
-  await injectClientChrome(page, {
-    label: client.label,
-    did: client.did,
-    accent: client.accent,
-    url: hostLabel,
-  });
-}
-
-async function sendMessage(page, client, hostLabel, recipientDid, text) {
+async function sendMessage(page, recipientDid, text) {
   const recipientInput = page.locator('input[name="recipientDid"]');
   const textInput = page.locator('input[name="text"]');
   await recipientInput.click();
   await recipientInput.fill('');
-  await recipientInput.pressSequentially(recipientDid, { delay: 32 });
-  await sleep(600);
+  await recipientInput.pressSequentially(recipientDid, { delay: TYPE_DELAY });
   await textInput.click();
   await textInput.fill('');
-  await textInput.pressSequentially(text, { delay: 26 });
-  await sleep(1100);
+  await textInput.pressSequentially(text, { delay: TYPE_DELAY });
+  await sleep(250);
   await page.locator('#send-message-button').click();
   await page.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 20000 });
-  await page.mouse.move(240, 620);
-  await rechrome(page, client, hostLabel);
-  await highlightBanner(page, 'dispatched', '#00a884');
+  await page.mouse.move(240, 640);
 }
 
-async function refreshMailbox(page, client, hostLabel, selector = '#refresh-mailbox') {
+async function refreshMailbox(page, selector = '#refresh-mailbox') {
   const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
   await page.locator(selector).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
-  await page.mouse.move(240, 620);
-  await rechrome(page, client, hostLabel);
+  await page.mouse.move(240, 640);
 }
 
-async function openTab(page, client, hostLabel, tabName) {
+async function openTab(page, tabName) {
   const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
   await page.locator(`a.wa-tab:has-text("${tabName}")`).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
-  await page.mouse.move(240, 620);
-  await rechrome(page, client, hostLabel);
+  await page.mouse.move(240, 640);
+}
+
+async function signIn(page, baseUrl, did) {
+  await page.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#passkey-user-did').click();
+  await page.locator('#passkey-user-did').pressSequentially(did, { delay: TYPE_DELAY });
+  await sleep(200);
+  await page.locator('#passkey-login-button').click();
+  await page.waitForURL('**/inbox**', { timeout: 25000 });
 }
 
 async function sceneClients(alice, bob, env) {
-  const aliceHost = APP1_HOST_LABEL;
-  const bobHost = APP2_HOST_LABEL;
-
   try {
-    await Promise.all([
-      alice.page.goto(`${HOSTS.app}/login`, { waitUntil: 'domcontentloaded' }),
-      bob.page.goto(`${APP2_URL}/login`, { waitUntil: 'domcontentloaded' }),
-    ]);
-    await rechrome(alice.page, ALICE, aliceHost);
-    await rechrome(bob.page, BOB, bobHost);
-    await highlightSelector(alice.page, 'section[aria-labelledby="passkey-login"]', ALICE.accent);
-    await highlightSelector(bob.page, 'section[aria-labelledby="passkey-login"]', BOB.accent);
-    await sleep(2600);
-    mark('passkey-login');
+    await signIn(alice.page, HOSTS.app, ALICE_DID);
+    mark('alice-signed-in');
+    await signIn(bob.page, APP2_URL, BOB_DID);
+    mark('bob-signed-in');
+    await sleep(1400);
 
-    await alice.page.locator('#passkey-user-did').click();
-    await alice.page.locator('#passkey-user-did').pressSequentially(ALICE.did, { delay: 38 });
-    await bob.page.locator('#passkey-user-did').click();
-    await bob.page.locator('#passkey-user-did').pressSequentially(BOB.did, { delay: 38 });
-    await sleep(2000);
+    await sendMessage(alice.page, BOB_DID, ALICE_MSG);
+    mark('alice-sent');
+    await sleep(1300);
 
-    await alice.page.locator('#passkey-login-button').click();
-    await alice.page.waitForURL('**/inbox**', { timeout: 25000 });
-    await rechrome(alice.page, ALICE, aliceHost);
-    await sleep(900);
-    await bob.page.locator('#passkey-login-button').click();
-    await bob.page.waitForURL('**/inbox**', { timeout: 25000 });
-    await rechrome(bob.page, BOB, bobHost);
+    await refreshMailbox(bob.page);
+    mark('bob-received');
+    await sleep(2400);
 
-    await highlightSelector(alice.page, '#active-user-did', ALICE.accent);
-    await highlightSelector(bob.page, '#active-user-did', BOB.accent);
-    await sleep(3600);
-    mark('both-authenticated');
+    await sendMessage(bob.page, ALICE_DID, BOB_MSG);
+    mark('bob-replied');
+    await sleep(1300);
 
-    await sendMessage(alice.page, ALICE, aliceHost, BOB.did, ALICE_MSG_1);
-    mark('alice-sent-1');
-    await sleep(3200);
+    await refreshMailbox(alice.page);
+    mark('alice-received');
+    await sleep(2400);
 
-    await refreshMailbox(bob.page, BOB, bobHost);
-    await highlightMessage(bob.page, ALICE_MSG_1, {
-      color: '#00a884',
-      badge: 'RECEIVED ON NODE-2 VIA FEDERATION',
-    });
-    mark('bob-received-1');
-    await sleep(4800);
-
-    await sendMessage(bob.page, BOB, bobHost, ALICE.did, BOB_MSG_1);
-    mark('bob-replied-1');
-    await sleep(3200);
-
-    await refreshMailbox(alice.page, ALICE, aliceHost);
-    await highlightMessage(alice.page, BOB_MSG_1, {
-      color: '#f59e0b',
-      badge: 'RECEIVED ON NODE-1 VIA FEDERATION',
-    });
-    mark('alice-received-1');
-    await sleep(4800);
-
-    await sendMessage(alice.page, ALICE, aliceHost, BOB.did, ALICE_MSG_2);
-    mark('alice-sent-2');
-    await sleep(2600);
-
-    await refreshMailbox(bob.page, BOB, bobHost);
-    await highlightMessage(bob.page, ALICE_MSG_2, {
-      color: '#00a884',
-      badge: 'RECEIVED ON NODE-2 VIA FEDERATION',
-    });
-    mark('bob-received-2');
-    await sleep(4000);
-
-    await sendMessage(bob.page, BOB, bobHost, ALICE.did, BOB_MSG_2);
-    mark('bob-replied-2');
-    await sleep(2600);
-
-    await refreshMailbox(alice.page, ALICE, aliceHost);
-    await highlightMessage(alice.page, BOB_MSG_2, {
-      color: '#f59e0b',
-      badge: 'RECEIVED ON NODE-1 VIA FEDERATION',
-    });
-    mark('alice-received-2');
-    await sleep(4200);
-
-    const dispatch = await dispatchB2bCard(env, ALICE.did);
+    const dispatch = await dispatchB2bCard(env, ALICE_DID);
     console.log(`[b2b] dispatch status=${dispatch.status} route=${dispatch.data?.route} relayed=${dispatch.data?.relayed}`);
-    await sleep(1500);
-    await openTab(alice.page, ALICE, aliceHost, 'Empresas');
-    await refreshMailbox(alice.page, ALICE, aliceHost, '#refresh-services');
-    const cardVisible = await highlightCard(alice.page, CARD_TITLE, {
-      color: '#7f66ff',
-      badge: 'SIGNED ZERO-HTML CARD · did:web:clinic.example.com',
-    });
-    console.log(`[b2b] card visible in Alice Verified Services: ${cardVisible}`);
+    await openTab(alice.page, 'Empresas');
+    await refreshMailbox(alice.page, '#refresh-services');
     mark('b2b-card');
-    await sleep(5500);
+    await sleep(3000);
 
     await alice.page.locator('button.revoke').first().click();
     await alice.page.waitForSelector('.wa-status:has-text("Consent revoked for")', { timeout: 20000 });
-    await rechrome(alice.page, ALICE, aliceHost);
-    await highlightBanner(alice.page, 'Consent revoked for', '#f6a821');
     mark('revoked');
-    await sleep(5000);
+    await sleep(2400);
 
-    await openTab(alice.page, ALICE, aliceHost, 'Chats');
-    await highlightMessage(alice.page, BOB_MSG_2, {
-      color: '#f59e0b',
-      badge: 'CHATS UNTOUCHED AFTER REVOCATION',
-    });
+    await openTab(alice.page, 'Chats');
     mark('chats-intact');
-    await sleep(4500);
+    await sleep(2400);
   } finally {
     await alice.browser.close();
     await bob.browser.close();
@@ -498,7 +408,7 @@ async function collectLiveFacts(env) {
       APP_WEB_PORT: env.APP_WEB_PORT,
       APP2_WEB_PORT: env.APP2_WEB_PORT,
     },
-    tlsExpires: readTlsExpiry(APP1_HOST_LABEL),
+    tlsExpires: readTlsExpiry(new URL(HOSTS.app).host),
     generatedAt: `${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`,
   };
 }
@@ -519,16 +429,16 @@ function finalizeVideo(rawFile) {
 
 function extractVerificationFrames(finalMp4) {
   const wanted = [
-    ['architecture', 12],
-    ['sequence', 14],
-    ['both-authenticated', 1.2],
-    ['alice-sent-1', 1.5],
-    ['bob-received-1', 1.5],
-    ['bob-replied-1', 1.5],
-    ['alice-received-2', 1.5],
-    ['b2b-card', 2],
-    ['revoked', 1.5],
-    ['federation', 6],
+    ['architecture', 6],
+    ['sequence', 6],
+    ['bob-signed-in', 1],
+    ['alice-sent', 1],
+    ['bob-received', 1.2],
+    ['alice-received', 1.2],
+    ['b2b-card', 1.5],
+    ['revoked', 1.2],
+    ['chats-intact', 1.2],
+    ['federation', 4],
   ];
   for (const [index, [name, offset]] of wanted.entries()) {
     const found = marks.find((m) => m.name === name);
@@ -549,10 +459,10 @@ async function main() {
   await registerFederationPeers(env);
 
   console.log('Draining demo mailboxes on both nodes...');
-  await drainMailbox(NODE1_RPC, ALICE.did, env.NODE_API_AUTH_TOKEN);
-  await drainMailbox(NODE1_RPC, BOB.did, env.NODE_API_AUTH_TOKEN);
-  await drainMailbox(NODE2_RPC, ALICE.did, env.NODE_API_AUTH_TOKEN);
-  await drainMailbox(NODE2_RPC, BOB.did, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE1_RPC, ALICE_DID, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE1_RPC, BOB_DID, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE2_RPC, ALICE_DID, env.NODE_API_AUTH_TOKEN);
+  await drainMailbox(NODE2_RPC, BOB_DID, env.NODE_API_AUTH_TOKEN);
 
   console.log(`Starting Xvfb on ${DISPLAY_NUM} (${SCREEN_W}x${SCREEN_H})...`);
   const xvfb = startXvfb();
@@ -587,11 +497,11 @@ async function main() {
     await sceneClients(aliceWin, bobWin, env);
 
     const [node1Snap, node2Snap] = await Promise.all([
-      mailboxSnapshot(NODE1_RPC, BOB.did, env.NODE_API_AUTH_TOKEN),
-      mailboxSnapshot(NODE2_RPC, BOB.did, env.NODE_API_AUTH_TOKEN),
+      mailboxSnapshot(NODE1_RPC, BOB_DID, env.NODE_API_AUTH_TOKEN),
+      mailboxSnapshot(NODE2_RPC, BOB_DID, env.NODE_API_AUTH_TOKEN),
     ]);
     live.federationProof = {
-      mailbox: BOB.did,
+      mailbox: BOB_DID,
       node1Envelopes: node1Snap.count,
       node2Envelopes: node2Snap.count,
       lastEnvelopeId: node2Snap.lastEnvelopeId,
