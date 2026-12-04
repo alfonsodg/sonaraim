@@ -46,7 +46,7 @@ export function buildDiagramHtml(live) {
       name: 'sonaraim-node',
       role: 'P2P relay + Key Transparency',
       detail: `Rust · :${env.NODE_HTTP_PORT ?? '8031'} · QUIC :${env.NODE_P2P_PORT ?? '9031'}`,
-      status: `MESH READY · ${live.node?.queued_envelopes ?? 0} queued`,
+      status: `READY · ${live.node?.queued_envelopes ?? 0} queued`,
       color: '#00a884',
     },
     {
@@ -136,7 +136,7 @@ export function buildDiagramHtml(live) {
   .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
   .pill-top { display: flex; align-items: center; gap: 8px; }
   .pill .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
-  .pill-name { font-size: 17px; font-weight: 700; }
+  .pill-name { font-size: 17px; font-weight: 700; white-space: nowrap; }
   .pill-status {
     margin-left: auto; font-size: 11px; font-weight: 700; color: #34d399;
     background: #06392b; border: 1px solid #0f5132; border-radius: 999px; padding: 2px 8px; white-space: nowrap;

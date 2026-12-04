@@ -25,29 +25,32 @@
 
 ---
 
-## 2. Demo Video File & < 3-Minute Narration Script (`96.43 s`)
+## 2. Demo Video File & < 3-Minute Narration Script (`93.37 s`)
 
 - **Generated E2E Video Files** (single continuous screen take, recorded on the Sandbox with
   `tests/e2e/record-kiroween-video.mjs`):
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **96.43 s** / `01:36`, `3.1 MB`, ready for direct YouTube upload)
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `3.7 MB`)
-  - Verification frames: `worktrees/kiroween-video/frame-{1..9}-*.png`
-- **What the video shows**: it opens with the live node topology + node configuration diagram and
-  then cuts to **two real, independent browser windows side by side** (`CLIENT 1 · ALICE` on the
-  left, `CLIENT 2 · BOB` on the right) exchanging live P2P messages through `sonaraim-node`.
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **93.37 s** / `01:33`, `2.2 MB`, ready for direct YouTube upload)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `2.5 MB`)
+  - Verification frames: `worktrees/kiroween-video/frame-{1..10}-*.png`
+- **What the video shows**: it opens with a plain "how a message travels" flow diagram (three
+  flows, one line per node) and then cuts to **two real, independent browser windows side by
+  side** running the WhatsApp-style client (`CLIENT 1 · ALICE` left, `CLIENT 2 · BOB` right)
+  and exchanging live P2P messages through `sonaraim-node`.
 
-### Voiceover / Caption Script (~1 min 36 sec)
+### Voiceover / Caption Script (~1 min 33 sec)
 
-- **0:00 – 0:23 | Scene 1 — Live Node Topology & Node Configuration**
-  > "This is the live Sonaraim mesh. One Nginx TLS 1.3 edge fronts four services: the Rust P2P relay with SHA-256 Merkle Key Transparency, the Rust B2B gateway for verified `did:web` businesses, the operator console, and the Dual Inbox client. On the right is the real node configuration: audited Ed25519, X25519 and ChaCha20-Poly1305 cryptography, the verifiable ristretto255 OPRF, envelope TTL, and masked secrets — all values read live from the running deployment."
-- **0:23 – 0:35 | Scene 2 — Two Clients Sign In Side by Side (Passkey)**
-  > "Now two independent clients, side by side. Alice on the left and Bob on the right each run a real WebCrypto Ed25519 COSE Passkey ceremony at `sonaraim.apulab.info/login` and land in their own sovereign Dual Inbox, with their own mailbox and their own session."
-- **0:35 – 1:04 | Scene 3 — Live P2P Conversation Between the Two Clients**
-  > "Alice sends an end-to-end encrypted message to Bob's DID. Bob refreshes his mailbox and the envelope is there in his Personal Stream. Bob replies, Alice refreshes and receives it — then a second round trip, all through the Rust relay, with each client visible at the same time."
-- **1:04 – 1:30 | Scene 4 — Signed Zero-HTML B2B Card Lands in Alice's Dual Inbox**
-  > "While they talk, a verified clinic dispatches a signed Zero-HTML card through the B2B gateway. It arrives in Alice's Verified Services stream — cryptographically separated from Bob's personal messages, which stay in her Personal Stream."
-- **1:30 – 1:36 | Scene 5 — 1-Tap Consent Revocation With Receipt**
-  > "Alice revokes consent in one tap. She gets a signed revocation receipt and her real mailbox stays intact."
+- **0:00 – 0:15 | Scene 1 — How a message travels**
+  > "Sonaraim has four live services behind one TLS edge. A message goes from Alice's client to the relay and on to Bob's client, end-to-end encrypted. A verified business sends a signed card through the same relay, but it lands in a separate stream. And Alice can revoke that consent in one tap."
+- **0:15 – 0:27 | Scene 2 — Two clients sign in side by side**
+  > "Here are the two clients, side by side. Alice on the left and Bob on the right each sign in with a Passkey and land in their own chat list."
+- **0:27 – 1:10 | Scene 3 — The conversation**
+  > "Alice writes to Bob's DID and sends. Bob refreshes and the message arrives in his chat. Bob replies, Alice receives it, and they go back and forth — every bubble you see is a real envelope relayed by the Rust node."
+- **1:10 – 1:22 | Scene 4 — A business card in a separate tab**
+  > "Meanwhile a verified clinic sends a signed Zero-HTML card. Alice opens the Empresas tab and there it is, with its own actions, never mixed into her chats."
+- **1:22 – 1:28 | Scene 5 — 1-tap revocation**
+  > "Alice revokes consent in one tap and gets a signed receipt."
+- **1:28 – 1:33 | Scene 6 — Chats untouched**
+  > "Back in her chats, nothing was lost: the conversation with Bob is exactly as it was."
 
 ---
 
