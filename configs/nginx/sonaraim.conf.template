@@ -30,7 +30,7 @@ server {
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
-    add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-v4153Hx3o0EwIm2scsYTJ/ES7/5VJom5H4qhCEvgk74=' 'sha256-Msmgvcy1wYz47LqUr5akFPnTT2D0YoFgKcZ+lnBi28I=' 'sha256-QJqTyFI88R5bax/6MO6XaZxrdOo2jOLCWZvU65oZ/tY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:" always;
 
     location /auth/ {
         limit_req zone=sonaraim_auth_limit burst=10 nodelay;
