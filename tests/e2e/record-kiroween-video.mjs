@@ -44,7 +44,7 @@ const FPS = Number(process.env.VIDEO_FPS ?? 30);
 const ENV_FILE = process.env.SONARAIM_ENV_FILE ?? '/home/alfonsodg/sonaraim/.env';
 const OUT_DIR = process.env.VIDEO_OUT_DIR ?? '/home/alfonsodg/sonaraim-e2e/debug/video-out';
 const BASENAME = process.env.VIDEO_BASENAME ?? 'sonaraim-kiroween-demo';
-const DIAGRAM_MS = Number(process.env.DIAGRAM_MS ?? 23000);
+const DIAGRAM_MS = Number(process.env.DIAGRAM_MS ?? 15000);
 const ONLY_DIAGRAM = process.env.ONLY_DIAGRAM === '1';
 
 const ALICE = { did: 'did:sonaraim:alice-live', label: 'CLIENT 1 · ALICE', accent: '#22d3ee' };
@@ -256,15 +256,23 @@ async function sendMessage(page, client, recipientDid, text) {
   await page.locator('input[name="text"]').click();
   await page.locator('input[name="text"]').pressSequentially(text, { delay: 26 });
   await sleep(1100);
-  await page.locator('button:has-text("Send Message")').click();
-  await page.waitForSelector('.banner:has-text("dispatched")', { timeout: 20000 });
+  await page.locator('#send-message-button').click();
+  await page.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 20000 });
   await rechrome(page, client);
-  await highlightBanner(page, 'dispatched', '#10b981');
+  await highlightBanner(page, 'dispatched', '#00a884');
 }
 
-async function refreshMailbox(page, client) {
+async function refreshMailbox(page, client, selector = '#refresh-mailbox') {
   const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
-  await page.locator('a:has-text("Refresh Mailbox")').click();
+  await page.locator(selector).click();
+  await navigated;
+  await page.waitForLoadState('domcontentloaded');
+  await rechrome(page, client);
+}
+
+async function openTab(page, client, tabName) {
+  const navigated = page.waitForEvent('framenavigated', { timeout: 20000 });
+  await page.locator(`a.wa-tab:has-text("${tabName}")`).click();
   await navigated;
   await page.waitForLoadState('domcontentloaded');
   await rechrome(page, client);
@@ -368,21 +376,30 @@ async function sceneClients(alice, bob, env) {
       `[b2b] dispatch status=${dispatch.status} route=${dispatch.data?.route} relayed=${dispatch.data?.relayed}`
     );
     await sleep(1500);
-    await refreshMailbox(alice.page, ALICE);
+    await openTab(alice.page, ALICE, 'Empresas');
+    await refreshMailbox(alice.page, ALICE, '#refresh-services');
     const cardVisible = await highlightCard(alice.page, CARD_TITLE, {
-      color: '#a855f7',
+      color: '#7f66ff',
       badge: 'SIGNED ZERO-HTML CARD · did:web:clinic.example.com',
     });
     console.log(`[b2b] card visible in Alice Verified Services: ${cardVisible}`);
     mark('b2b-card');
     await sleep(6000);
 
-    await alice.page.locator('button:has-text("Revoke Consent")').first().click();
-    await alice.page.waitForSelector('.banner:has-text("Consent revoked for")', { timeout: 20000 });
+    await alice.page.locator('button.revoke').first().click();
+    await alice.page.waitForSelector('.wa-status:has-text("Consent revoked for")', { timeout: 20000 });
     await rechrome(alice.page, ALICE);
-    await highlightBanner(alice.page, 'Consent revoked for', '#f59e0b');
+    await highlightBanner(alice.page, 'Consent revoked for', '#f6a821');
     mark('revoked');
-    await sleep(6000);
+    await sleep(5500);
+
+    await openTab(alice.page, ALICE, 'Chats');
+    await highlightMessage(alice.page, BOB_MSG_2, {
+      color: '#f59e0b',
+      badge: 'CHATS UNTOUCHED AFTER REVOCATION',
+    });
+    mark('chats-intact');
+    await sleep(5000);
   } finally {
     await alice.browser.close();
     await bob.browser.close();
@@ -458,15 +475,16 @@ function finalizeVideo(rawFile) {
 
 function extractVerificationFrames(finalMp4) {
   const wanted = [
-    ['diagram-start', 14],
+    ['diagram-start', 11],
     ['diagram-end', -1],
     ['both-authenticated', 1.2],
-    ['alice-sent-1', 1.2],
-    ['bob-received-1', 1.2],
-    ['bob-replied-1', 1.2],
-    ['alice-received-2', 1.2],
-    ['b2b-card', 1.5],
+    ['alice-sent-1', 1.5],
+    ['bob-received-1', 1.5],
+    ['bob-replied-1', 1.5],
+    ['alice-received-2', 1.5],
+    ['b2b-card', 2],
     ['revoked', 1.5],
+    ['chats-intact', 1.5],
   ];
   for (const [index, [name, offset]] of wanted.entries()) {
     const found = marks.find((m) => m.name === name);

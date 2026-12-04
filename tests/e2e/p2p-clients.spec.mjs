@@ -31,28 +31,34 @@ test.describe('two B2C clients communicating P2P over sonaraim-node', () => {
       await bobPage.waitForURL('**/inbox**', { timeout: 15000 });
       await expect(bobPage.locator('#active-user-did')).toContainText(bobDid);
 
-      // 3. Alice sends a P2P message to Bob via the Dual Inbox form
+      // 3. Alice sends a P2P message to Bob via the compose bar
       await alicePage.fill('input[name="recipientDid"]', bobDid);
       await alicePage.fill('input[name="text"]', aliceMsg);
-      await alicePage.click('button:has-text("Send Message")');
-      await alicePage.waitForURL('**/inbox**', { timeout: 15000 });
-      await expect(alicePage.locator('main')).toContainText(bobDid);
+      await alicePage.click('#send-message-button');
+      await alicePage.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 15000 });
 
-      // 4. Bob refreshes his Dual Inbox and receives Alice's message in his Personal Stream
+      // 4. Alice keeps her own outgoing bubble in the Bob conversation
+      await expect(alicePage.locator('#personal-message-list')).toContainText(bobDid);
+      await expect(alicePage.locator('#personal-message-list')).toContainText(aliceMsg);
+
+      // 5. Bob refreshes his inbox and receives Alice's message as an incoming bubble
       await bobPage.goto(`${HOSTS.app}/inbox`);
       await expect(bobPage.locator('#personal-message-list')).toContainText(aliceDid);
       await expect(bobPage.locator('#personal-message-list')).toContainText(aliceMsg);
 
-      // 5. Bob replies to Alice via his Dual Inbox form
+      // 6. Bob replies to Alice via his compose bar
       await bobPage.fill('input[name="recipientDid"]', aliceDid);
       await bobPage.fill('input[name="text"]', bobReply);
-      await bobPage.click('button:has-text("Send Message")');
-      await bobPage.waitForURL('**/inbox**', { timeout: 15000 });
+      await bobPage.click('#send-message-button');
+      await bobPage.waitForSelector('.wa-status:has-text("dispatched")', { timeout: 15000 });
 
-      // 6. Alice refreshes her Dual Inbox and receives Bob's reply in her Personal Stream
-      await alicePage.goto(`${HOSTS.app}/inbox`);
+      // 7. Alice opens the Bob conversation and sees both bubbles
+      await alicePage.goto(`${HOSTS.app}/inbox?tab=chats&peer=${encodeURIComponent(bobDid)}`);
       await expect(alicePage.locator('#personal-message-list')).toContainText(bobDid);
+      await expect(alicePage.locator('#personal-message-list')).toContainText(aliceMsg);
       await expect(alicePage.locator('#personal-message-list')).toContainText(bobReply);
+      await expect(alicePage.locator('.wa-bubble.out')).toHaveCount(1);
+      await expect(alicePage.locator('.wa-bubble.in')).toHaveCount(1);
     } finally {
       await aliceContext.close();
       await bobContext.close();
