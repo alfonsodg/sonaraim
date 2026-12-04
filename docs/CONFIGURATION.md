@@ -20,7 +20,7 @@ A complete template is provided in [samples/.env.example](../samples/.env.exampl
 | `POSTGRES_USER` | Yes | PostgreSQL master user. |
 | `POSTGRES_PASSWORD` | Yes | PostgreSQL master password (parameterized via `.env`). |
 | `POSTGRES_DB` | Yes | PostgreSQL database name (`sonaraim`). |
-| `POSTGRES_DSN` | Yes | Full PostgreSQL connection string for persistent B2B and identity metadata. |
+| `POSTGRES_DSN` | Yes | Connection string passed to `sonaraim-node` and `sonaraim-b2b`; no service opens a connection yet (roadmap). |
 | `POSTGRES_VOLUME_PATH` | Yes | Host mount directory for PostgreSQL data volume. |
 | `VALKEY_PASSWORD` | Yes | Valkey server password (parameterized via `.env`). |
 | `VALKEY_URL` | Yes | Full Valkey connection string (`valkey://…`, legacy `redis://` accepted) for ephemeral queues, cache, and rate limiting. |

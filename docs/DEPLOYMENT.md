@@ -10,11 +10,11 @@ This document defines the containerized orchestration topology, internal Docker 
 
 | Service Name | Internal DNS | Role | Persistent Mount |
 | :--- | :--- | :--- | :--- |
-| `postgres` | `postgres` | Relational metadata, KYB, billing state | `${POSTGRES_VOLUME_PATH}:/var/lib/postgresql/data` |
+| `postgres` | `postgres` | Provisioned; no service writes to it yet (roadmap) | `${POSTGRES_VOLUME_PATH}:/var/lib/postgresql/data` |
 | `valkey` | `valkey` | Rate limiting and ephemeral cache | `${VALKEY_VOLUME_PATH}:/data` |
 | `minio` | `minio` | S3-compatible encrypted media and ZK vault | `${MINIO_VOLUME_PATH}:/data` |
 | `sonaraim-node` | `sonaraim-node` | P2P QUIC relay, Key Transparency, mailbox | `${NODE_DATA_VOLUME_PATH}:/var/lib/sonaraim` |
-| `sonaraim-b2b` | `sonaraim-b2b` | Enterprise B2B HTTP/gRPC gateway & webhooks | Stateless (uses `postgres` & `valkey`) |
+| `sonaraim-b2b` | `sonaraim-b2b` | Enterprise B2B HTTP/gRPC gateway & webhooks | Stateless (uses `valkey`; tenant state in JSONL snapshots on its volume) |
 | `sonaraim-admin` | `sonaraim-admin` | Operator Console & B2B Card Studio UI | Stateless |
 | `sonaraim-app-web` | `sonaraim-app-web` | Client PWA & Instant Web Clip viewer | Stateless |
 
@@ -77,7 +77,7 @@ bash deploy/scripts/backup-sonaraim.sh
 
 The script performs:
 
-1. **Logical PostgreSQL Dump**: Creates a custom-format dump (`pg_dump -Fc`) of relational tenant and identity metadata.
+1. **Logical PostgreSQL Dump**: Creates a custom-format dump (`pg_dump -Fc`) of the provisioned instance. Application state currently lives in the b2b JSONL snapshots and the node WAL, so this dump is a safeguard rather than the primary recovery path.
 2. **Valkey Snapshot**: Triggers a background point-in-time save (`BGSAVE`) for append-only state.
 3. **Node Data Volume Archive**: Archives `${NODE_DATA_VOLUME_PATH}` containing node WALs and snapshot logs into a compressed tarball (`node-data.tar.gz`).
 4. **Pruning**: Automatically purges backup archives older than `${BACKUP_RETENTION_DAYS}` (default 14 days).
