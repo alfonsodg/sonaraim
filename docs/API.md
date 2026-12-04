@@ -328,6 +328,28 @@ Returns the latest verified DID document, MLS KeyPackage bundle, and cryptograph
 
 ---
 
+### 3.7 Node Health Payload
+
+`GET /health` on `sonaraim-node` returns the operational snapshot used by the deployment checks:
+
+```json
+{
+  "status": "ok",
+  "node_id": "sonaraim-sandbox-node-01",
+  "http_bind": "0.0.0.0:8031",
+  "p2p_listen_addr": "/ip4/0.0.0.0/udp/9031/quic-v1",
+  "queued_envelopes": 0,
+  "kt_log_entries": 4,
+  "kt_tree_head": "sha256:…",
+  "valkey_last_error": null
+}
+```
+
+`valkey_last_error` stays `null` while the Valkey queue client is healthy and carries the last RESP error otherwise,
+so a broken queue backend is never silent.
+
+---
+
 ## 4. Admin Console & Dual-Console Web API (`sonaraim-admin`)
 
 - `GET /health`: Admin server health and upstream service connectivity.

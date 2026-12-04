@@ -28,7 +28,8 @@ Required firewall ports on the public host:
 - **`80/tcp`, `443/tcp`**: Nginx reverse proxy & Certbot TLS termination.
 - **`9031/udp`**: P2P QUIC / UDP datagram gossip (`NODE_P2P_PORT`).
 - **`7881/tcp`** *(optional `--profile calls`)*: LiveKit WebRTC media transport.
-- Internal service ports (`8031`, `8041`, `8051`, `8061`) remain bound to `127.0.0.1` behind Nginx.
+- Internal service ports (`8031`, `8032`, `8041`, `8051`, `8061`, `8062`) remain bound to `127.0.0.1` behind Nginx.
+- **`8443/tcp`**: TLS listener that publishes the second web client bound to the federated node (`ufw allow 8443/tcp`).
 
 > **Important**: In compliance with engineering rules, never install Docker engines or database servers directly on local development workstations; full multi-container orchestration runs on designated remote test environments documented in `REMOTE.md`.
 
@@ -125,6 +126,9 @@ curl -fsS "http://127.0.0.1:${NODE_HTTP_PORT}/health"
 curl -fsS "http://127.0.0.1:${B2B_HTTP_PORT}/health"
 curl -fsS "http://127.0.0.1:${ADMIN_HTTP_PORT}/health"
 curl -fsS "http://127.0.0.1:${APP_WEB_PORT}/health"
+
+# 4. Register the federated peers (the peer mesh is in memory: repeat after every node restart)
+bash deploy/scripts/register-federation-peers.sh
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The root `sonaraim` repository binds the entire polyglot ecosystem together through JSON Schema 2020-12 contract validation, zero-hardcode Docker Compose orchestration, multi-domain Nginx TLS reverse proxying, Prometheus alerting, automated database/Redis backups, and a versioned Playwright E2E suite running against the live deployment.
+The root `sonaraim` repository binds the entire polyglot ecosystem together through JSON Schema 2020-12 contract validation, zero-hardcode Docker Compose orchestration, multi-domain Nginx TLS reverse proxying, Prometheus alerting, automated database/Valkey backups, and a versioned Playwright E2E suite running against the live deployment.
 
 ## 2. Requirements (EARS Format)
 

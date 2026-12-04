@@ -55,7 +55,7 @@ TDD is mandatory across all repositories (**Red → Green → Refactor**):
 
 - **Unit Tests**: Cryptographic envelope validation, MLS state transitions, `Sonaraim Card` schema validation, consent token verification, and billing quota math.
 - **Contract Tests**: Protobuf and OpenAPI compatibility between `sonaraim-node`, `sonaraim-b2b`, `sonaraim-admin`, and `sonaraim-app`.
-- **Integration Tests**: Database migrations (with mandatory rollback verification), Redis ephemeral queues, S3/MinIO encrypted blob presigning, and WhatsApp Cloud API payload translation.
+- **Integration Tests**: Database migrations (with mandatory rollback verification), Valkey ephemeral queues, S3/MinIO encrypted blob presigning, and WhatsApp Cloud API payload translation.
 - **E2E Smoke & UI Validation**: Playwright multi-viewport verification for `sonaraim-admin` and `sonaraim-app` (Instant Web Card view and Dual Inbox flows).
 
 ---
@@ -92,5 +92,5 @@ TDD is mandatory across all repositories (**Red → Green → Refactor**):
    - `sonaraim-app` MUST NEVER execute arbitrary HTML, JavaScript, or untrusted `iframe` WebViews inside chat timelines. All interactive cards MUST validate against [configs/schemas/sonaraim-card.schema.json](../configs/schemas/sonaraim-card.schema.json) and carry a valid Ed25519 signature matching the sender's verified DID.
 3. **Container & Deployment Hygiene**:
    - Multi-stage Dockerfiles with minimal, non-root runtime images.
-   - Persistent services (PostgreSQL, Redis, MinIO) require explicit volume mounts.
+   - Persistent services (PostgreSQL, Valkey, MinIO) require explicit volume mounts.
    - Every service exposes a `/health` endpoint verified after deployment.

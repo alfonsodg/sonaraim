@@ -65,6 +65,13 @@ Rendered with `envsubst` from `configs/nginx/sonaraim.conf.template`:
 | `NODE_API_AUTH_TOKEN` | No | Secret Bearer token protecting write endpoints (`POST /v1/relay/envelopes`, etc.). |
 | `NODE_L2_ANCHOR_ENABLED` | No | Whether periodic Merkle state-root anchoring to an L2 RPC is enabled (`true`/`false`). |
 | `NODE_L2_RPC_URL` | Cond. | L2 JSON-RPC endpoint (required if `NODE_L2_ANCHOR_ENABLED=true`). |
+| `NODE2_ID` | No | Identifier of the federated second relay node (`sonaraim-node-2`). |
+| `NODE2_HTTP_PORT` | No | Internal HTTP port of the second node (`8032`). |
+| `NODE2_P2P_PORT` | No | Host UDP port for the second node's gossip (`9032`). |
+| `NODE2_P2P_LISTEN_ADDR` | No | `libp2p` multiaddr of the second node (e.g., `/ip4/0.0.0.0/udp/9032/quic-v1`). |
+| `NODE2_BOOTSTRAP_PEERS` | No | Bootstrap peers of the second node (`sonaraim-node:9031`). |
+| `NODE2_SIGNING_KEY_PATH` | No | Ed25519 private key path of the second node (also derives `<path>.wal`). |
+| `NODE2_DATA_VOLUME_PATH` | No | Host mount directory for the second node's WAL and snapshots. |
 
 ---
 
@@ -103,6 +110,8 @@ Rendered with `envsubst` from `configs/nginx/sonaraim.conf.template`:
 | `LIVEKIT_API_SECRET` | Yes | LiveKit server API secret. |
 | `APP_SESSION_SECRET` | No | Session cookie encryption secret for client PWA. |
 | `SONARAIM_REQUIRE_AUTH` | No | Whether the web clip client enforces user authentication (`true`/`false`). |
+| `APP2_WEB_PORT` | No | Port serving the second web client bound to the federated node (`8062`). |
+| `APP2_TLS_PORT` | No | Public TLS listener published by Nginx for the second client (`8443`). |
 
 ---
 

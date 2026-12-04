@@ -20,6 +20,11 @@
 | **Admin & Visual Card Studio** | `https://adminsonar.apulab.info` | `/health` (`200 OK`), `/login` (Zero-Trust Operator Sign-In → `/operator` & `/studio`) |
 | **Core P2P & DID Relay Node** | `https://nodesonar.apulab.info` | `/health` (`200 OK` JSON with `kt_tree_head`), `/metrics` (Prometheus) |
 | **Enterprise B2B Gateway** | `https://b2bsonar.apulab.info` | `/health` (`200 OK`), `/metrics` (Prometheus) |
+| **Second Client (federated node 2)** | `https://sonaraim.apulab.info:8443` | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI) — bound to `sonaraim-node-2`, so a message from the first client arrives only because the nodes federate |
+
+*(Note for judges: the peer mesh between `sonaraim-node` and `sonaraim-node-2` is held in memory, so the nodes stop
+replicating after a restart until `bash deploy/scripts/register-federation-peers.sh` runs again from the deployment
+root. The demo video shows the federated flow with the peers registered.)*
 
 *(Note for Devpost private testing instructions: copy `ADMIN_OPERATOR_TOKEN` from the sandbox `.env` into the Devpost private judge notes so judges can sign into `https://adminsonar.apulab.info/login` and test `/operator` and `/studio` live.)*
 
