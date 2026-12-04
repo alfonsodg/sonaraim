@@ -25,12 +25,12 @@
 
 ---
 
-## 2. Demo Video File & < 3-Minute Narration Script (`130.77 s`)
+## 2. Demo Video File & < 3-Minute Narration Script (`130.87 s`)
 
 - **Generated E2E Video Files** (single continuous screen take, recorded on the Sandbox with
   `tests/e2e/record-kiroween-video.mjs`):
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **130.77 s** / `02:10`, `2.9 MB`, ready for direct YouTube upload)
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `3.0 MB`)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **130.87 s** / `02:10`, `2.9 MB`, ready for direct YouTube upload)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `3.1 MB`)
   - Verification frames: `worktrees/kiroween-video/frame-{1..10}-*.png`
 - **What the video shows**: the stack architecture with the two federated nodes, the numbered
   communication sequence, then **two live clients on two different relays** (`sonaraim.apulab.info`

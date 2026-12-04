@@ -180,6 +180,54 @@ async function dispatchB2bCard(env, recipientDid) {
   }
 }
 
+
+/**
+ * Registers the two relay nodes as peers of each other. The peer mesh is in-memory, so this
+ * must run before every take (and after any node restart).
+ *
+ * @param {Record<string, string>} env - Sandbox env file values.
+ * @returns {Promise<void>} Resolves once both registrations are attempted.
+ */
+async function registerFederationPeers(env) {
+  const token = env.NODE_API_AUTH_TOKEN;
+  const registrations = [
+    {
+      target: NODE1_RPC,
+      body: {
+        peer_id: env.NODE2_ID ?? 'sonaraim-sandbox-node-02',
+        rpc_url: `http://sonaraim-node-2:${env.NODE2_HTTP_PORT ?? '8032'}`,
+        multiaddr: env.NODE2_P2P_LISTEN_ADDR ?? '/ip4/0.0.0.0/udp/9032/quic-v1',
+        auth_token: token,
+      },
+    },
+    {
+      target: NODE2_RPC,
+      body: {
+        peer_id: env.NODE_ID ?? 'sonaraim-sandbox-node-01',
+        rpc_url: `http://sonaraim-node:${env.NODE_HTTP_PORT ?? '8031'}`,
+        multiaddr: env.NODE_P2P_LISTEN_ADDR ?? '/ip4/0.0.0.0/udp/9031/quic-v1',
+        auth_token: token,
+      },
+    },
+  ];
+  for (const { target, body } of registrations) {
+    try {
+      const res = await fetch(`${target}/v1/p2p/peers`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(5000),
+      });
+      console.log(`[federation] peer registered on ${target} -> ${res.status}`);
+    } catch (err) {
+      console.log(`[federation] peer registration failed on ${target}: ${String(err?.message ?? err)}`);
+    }
+  }
+}
+
 function serveDiagram(html) {
   return new Promise((resolve) => {
     const server = http.createServer((_req, res) => {
@@ -496,6 +544,9 @@ async function main() {
   const env = loadEnv(ENV_FILE);
   console.log('Collecting live deployment facts...');
   const live = await collectLiveFacts(env);
+
+  console.log('Registering federation peers...');
+  await registerFederationPeers(env);
 
   console.log('Draining demo mailboxes on both nodes...');
   await drainMailbox(NODE1_RPC, ALICE.did, env.NODE_API_AUTH_TOKEN);
