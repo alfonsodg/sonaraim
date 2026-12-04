@@ -16,6 +16,7 @@ Sonaraim is an open, high-performance messaging and interactive commerce platfor
 - **How Kiro Built Sonaraim**: [`KIRO_USAGE.md`](KIRO_USAGE.md) & [`docs/KIROWEEN_SUBMISSION.md`](docs/KIROWEEN_SUBMISSION.md)
 - **Live Public Endpoints (HTTPS / TLS)**:
   - **B2C App & Instant Web Clip**: [`https://sonaraim.apulab.info/health`](https://sonaraim.apulab.info/health) · [`/login`](https://sonaraim.apulab.info/login) · [`/c/kiroween-live-demo`](https://sonaraim.apulab.info/c/kiroween-live-demo)
+  - **Second Client (federated node 2)**: [`https://sonaraim.apulab.info:8443/health`](https://sonaraim.apulab.info:8443/health) · [`/login`](https://sonaraim.apulab.info:8443/login) — bound to `sonaraim-node-2`, so a message from the first client arrives only because the nodes federate
   - **Admin Operator & Card Studio Console**: [`https://adminsonar.apulab.info/health`](https://adminsonar.apulab.info/health) · [`/login`](https://adminsonar.apulab.info/login)
   - **Core P2P & DID Relay Node**: [`https://nodesonar.apulab.info/health`](https://nodesonar.apulab.info/health) · [`/metrics`](https://nodesonar.apulab.info/metrics)
   - **Enterprise B2B Gateway**: [`https://b2bsonar.apulab.info/health`](https://b2bsonar.apulab.info/health) · [`/metrics`](https://b2bsonar.apulab.info/metrics)
@@ -44,13 +45,17 @@ To overcome the network effect of incumbent platforms like WhatsApp, Sonaraim de
 
 ## 📸 Screenshots
 
-| Dual Inbox (Desktop Interface) | Dual Inbox (Mobile App Experience) |
-| :---: | :---: |
-| ![Dual Inbox Desktop](docs/images/app-inbox-desktop.png) | ![Dual Inbox Mobile](docs/images/app-inbox-mobile.png) |
+Captured from the live deployment with `tests/e2e/capture-app-screenshots.mjs` and
+`tests/e2e/capture-admin-screenshots.mjs`. The conversation is a real federated exchange between two relay nodes, the
+card is a real signed `did:web` card, and the console shows the live mesh — no image publishes any part of a credential.
 
-| Instant Clip Smart Fallback | Admin Operator Telemetry Console | Admin Visual Card Studio |
+| Client — Chats (desktop) | Client — Chats (phone width) | Client — Empresas (verified business) |
 | :---: | :---: | :---: |
-| ![Instant Clip Smart Fallback](docs/images/app-instant-clip.png) | ![Admin Operator Console](docs/images/admin-operator.png) | ![Admin Card Studio](docs/images/admin-studio.png) |
+| ![Client chats at desktop width](docs/images/app-inbox-desktop.png) | ![Client chats at phone width](docs/images/app-inbox-mobile.png) | ![Client Empresas tab with a verified business card](docs/images/app-empresas.png) |
+
+| Instant Clip (no install) | Admin — Operator Console | Admin — Card Studio |
+| :---: | :---: | :---: |
+| ![Instant Clip Smart Fallback](docs/images/app-instant-clip.png) | ![Admin Operator Console with the federated mesh](docs/images/admin-operator.png) | ![Admin Card Studio with a signed card and its dispatch status](docs/images/admin-studio.png) |
 
 ---
 
@@ -58,14 +63,14 @@ To overcome the network effect of incumbent platforms like WhatsApp, Sonaraim de
 
 This repository (`sonaraim`) is the **consolidated monorepo and coordinator** for the Sonaraim ecosystem: it tracks all five service codebases directly under [`sonaraim-protocol/`](sonaraim-protocol/), [`sonaraim-node/`](sonaraim-node/), [`sonaraim-b2b/`](sonaraim-b2b/), [`sonaraim-admin/`](sonaraim-admin/), and [`sonaraim-app/`](sonaraim-app/) (alongside their standalone GitHub mirrors), plus the global [`/.kiro/`](.kiro/) specs/steering/hooks, cross-service contracts, and Playwright E2E suite.
 
-| Service Repository | Primary Stack | Responsibility |
-| :--- | :--- | :--- |
-| **[`sonaraim`](https://github.com/alfonsodg/sonaraim)** *(This Repo)* | Markdown, JSON Schema, Docker, Helm | Control repository: global architecture, card schemas, multi-service orchestration, Nginx templates, Prometheus alerts, and backup scripts. |
-| **[`sonaraim-protocol`](https://github.com/alfonsodg/sonaraim-protocol)** | Protobuf, Rust, TypeScript, Go | Formal wire specifications, Sealed Sender envelopes, OpenMLS cryptographic wrappers, and `Sonaraim Card Spec` validator. |
-| **[`sonaraim-node`](https://github.com/alfonsodg/sonaraim-node)** | Rust (`libp2p`, QUIC, OpenMLS) | Decentralized P2P/Federated core relay node, ephemeral store-and-forward queues, UDP gossip transport, and Key Transparency Merkle log. |
-| **[`sonaraim-b2b`](https://github.com/alfonsodg/sonaraim-b2b)** | Rust / Go (gRPC, REST, PostgreSQL, Valkey) | Enterprise E2EE Termination Bridge, WhatsApp Cloud API compatibility adapter, Signed Card Engine, Consent Gate, and Smart Fallback Engine. |
-| **[`sonaraim-admin`](https://github.com/alfonsodg/sonaraim-admin)** | React, TypeScript, Vite, Node.js | Dual-console web app for **Node Operators** (mesh telemetry, Merkle sync, KYB) and **B2B Tenants** (seat quotas, visual Card Studio, webhooks). |
-| **[`sonaraim-app`](https://github.com/alfonsodg/sonaraim-app)** | React Native (`sonaraim-app/mobile`), Expo/EAS, TypeScript, LiveKit | B2C Mobile (iOS & Android via Expo/EAS native builds), Desktop, and Instant Web client with Dual Inbox, WhatsApp-parity features (E2EE media, MLS groups, reactions/receipts, 24h status), declarative cards, and Passkey ZK Vault. |
+| Service | What it does | Stack (as built) | Repository & docs | Live endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| **[`sonaraim`](https://github.com/alfonsodg/sonaraim)** *(this repo)* | Coordinates the ecosystem: cross-service contracts, card schemas, Docker Compose orchestration, Nginx TLS templates, Prometheus alerts, backup scripts and the E2E suite. | Markdown, JSON Schema, Docker Compose, Nginx | [README](README.md) · [docs/](docs/) | — |
+| **[`sonaraim-protocol`](https://github.com/alfonsodg/sonaraim-protocol)** | Defines the wire: Sealed Sender envelopes, Ed25519/X25519/ChaCha20-Poly1305 primitives behind one `CryptoProvider` seam, JCS card signing, OPRF/PSI, and the card schema with canonical test vectors. It is a library — no server, no storage, no client. | Rust 2021 (`cdylib` + `rlib`), WASM bridge, TypeScript, JSON Schema | [README](sonaraim-protocol/README.md) · [docs/](sonaraim-protocol/docs/) | Library — no public endpoint |
+| **[`sonaraim-node`](https://github.com/alfonsodg/sonaraim-node)** | Relays sealed envelopes through per-DID mailboxes, keeps the Key Transparency Merkle log, gossips signed tree heads over UDP, federates with peer nodes over HTTP, and queues on Valkey with a durable WAL. It never sees plaintext and never learns who messages whom. | Rust (custom HTTP/1.1, UDP gossip, `rustls`, WAL, Valkey RESP) | [README](sonaraim-node/README.md) · [docs/](sonaraim-node/docs/) | [`nodesonar.apulab.info`](https://nodesonar.apulab.info/health) |
+| **[`sonaraim-b2b`](https://github.com/alfonsodg/sonaraim-b2b)** | Receives enterprise messages and cards, enforces the cryptographic consent gate, signs cards, adapts WhatsApp Cloud API payloads, dispatches to the node and falls back to Instant Clip links. | Rust 2024 std-only (HTTP/1.1 + TCP stream), JSONL snapshots, Valkey RESP | [README](sonaraim-b2b/README.md) · [docs/](sonaraim-b2b/docs/) | [`b2bsonar.apulab.info`](https://b2bsonar.apulab.info/health) |
+| **[`sonaraim-admin`](https://github.com/alfonsodg/sonaraim-admin)** | Operator console (mesh telemetry, Merkle sync, KYB, peer and tenant provisioning) and the visual Card Studio that builds, signs and dispatches cards. | Node.js 22 ESM, server-rendered HTML + SSE | [README](sonaraim-admin/README.md) · [docs/](sonaraim-admin/docs/) | [`adminsonar.apulab.info`](https://adminsonar.apulab.info/login) |
+| **[`sonaraim-app`](https://github.com/alfonsodg/sonaraim-app)** | The client: Passkey login, WhatsApp-style Dual Inbox with `Chats` / `Empresas`, message dispatch to the node, signed cards, one-tap consent revocation, Instant Clip, plus the React Native mobile app. | Node.js 22 ESM (web client), React Native (Expo 51) mobile | [README](sonaraim-app/README.md) · [docs/](sonaraim-app/docs/) | [`sonaraim.apulab.info`](https://sonaraim.apulab.info/login) · second client [`:8443`](https://sonaraim.apulab.info:8443/login) |
 
 ---
 
