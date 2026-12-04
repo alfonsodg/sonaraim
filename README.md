@@ -10,6 +10,16 @@
 
 Sonaraim is an open, high-performance messaging and interactive commerce platform engineered to replace legacy centralized messengers and predatory per-message B2B toll gates. It combines a **Rust-powered decentralized P2P relay mesh (`libp2p` + QUIC + IETF MLS)** with a **developer-first Enterprise B2B Gateway**, **Zero-HTML Declarative Interactive Cards**, and **Passkey-backed Zero-Knowledge identity**.
 
+## 🎃 Kiroween 2026 (Frankenstein Category) — Live Deployment & Kiro Artefacts
+
+- **Kiro Spec-Driven Development, Steering & Hooks**: [`/.kiro/`](.kiro/) ([`specs/`](.kiro/specs/), [`steering/`](.kiro/steering/), [`hooks/`](.kiro/hooks/))
+- **How Kiro Built Sonaraim**: [`KIRO_USAGE.md`](KIRO_USAGE.md) & [`docs/KIROWEEN_SUBMISSION.md`](docs/KIROWEEN_SUBMISSION.md)
+- **Live Public Endpoints (HTTPS / TLS)**:
+  - **B2C App & Instant Web Clip**: [`https://sonaraim.apulab.info/health`](https://sonaraim.apulab.info/health) · [`/login`](https://sonaraim.apulab.info/login) · [`/c/kiroween-live-demo`](https://sonaraim.apulab.info/c/kiroween-live-demo)
+  - **Admin Operator & Card Studio Console**: [`https://adminsonar.apulab.info/health`](https://adminsonar.apulab.info/health) · [`/login`](https://adminsonar.apulab.info/login)
+  - **Core P2P & DID Relay Node**: [`https://nodesonar.apulab.info/health`](https://nodesonar.apulab.info/health) · [`/metrics`](https://nodesonar.apulab.info/metrics)
+  - **Enterprise B2B Gateway**: [`https://b2bsonar.apulab.info/health`](https://b2bsonar.apulab.info/health) · [`/metrics`](https://b2bsonar.apulab.info/metrics)
+
 ---
 
 ## ⚡ Why Sonaraim?
@@ -46,7 +56,7 @@ To overcome the network effect of incumbent platforms like WhatsApp, Sonaraim de
 
 ## 🌐 Multi-Service Ecosystem Architecture
 
-This repository (`sonaraim`) serves as the **Coordinator / Control Repository** for the Sonaraim ecosystem. It holds global architecture specifications, cross-service contracts, deployment orchestration, and shared schemas across all 6 modular services.
+This repository (`sonaraim`) is the **consolidated monorepo and coordinator** for the Sonaraim ecosystem: it tracks all five service codebases directly under [`sonaraim-protocol/`](sonaraim-protocol/), [`sonaraim-node/`](sonaraim-node/), [`sonaraim-b2b/`](sonaraim-b2b/), [`sonaraim-admin/`](sonaraim-admin/), and [`sonaraim-app/`](sonaraim-app/) (alongside their standalone GitHub mirrors), plus the global [`/.kiro/`](.kiro/) specs/steering/hooks, cross-service contracts, and Playwright E2E suite.
 
 | Service Repository | Primary Stack | Responsibility |
 | :--- | :--- | :--- |

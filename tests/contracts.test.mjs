@@ -138,3 +138,44 @@ test("deploy/scripts/backup-sonaraim.sh exists and passes syntax validation", as
   assert.match(content, /BGSAVE/);
   execFileSync("bash", ["-n", scriptPath]);
 });
+
+test("Kiroween submission contract (#25): /.kiro directory, KIRO_USAGE.md, and consolidated services are tracked", async () => {
+  const { execFileSync } = await import("node:child_process");
+  for (const requiredDir of [".kiro/specs", ".kiro/steering", ".kiro/hooks"]) {
+    assert.equal(
+      fs.existsSync(path.join(ROOT, requiredDir)),
+      true,
+      `${requiredDir} must exist at repository root`
+    );
+  }
+  assert.throws(
+    () => execFileSync("git", ["check-ignore", "-q", ".kiro/specs/01-protocol-crypto-wire/requirements.md"], { cwd: ROOT }),
+    "/.kiro/ must not be ignored by .gitignore"
+  );
+  for (const serviceEntry of [
+    "sonaraim-protocol/src/lib.rs",
+    "sonaraim-node/src/main.rs",
+    "sonaraim-b2b/src/main.rs",
+    "sonaraim-admin/src/server.mjs",
+    "sonaraim-app/src/server.mjs",
+  ]) {
+    assert.equal(fs.existsSync(path.join(ROOT, serviceEntry)), true, `${serviceEntry} must exist`);
+    assert.throws(
+      () => execFileSync("git", ["check-ignore", "-q", serviceEntry], { cwd: ROOT }),
+      `${serviceEntry} must not be ignored by .gitignore`
+    );
+  }
+  const kiroUsage = fs.readFileSync(path.join(ROOT, "KIRO_USAGE.md"), "utf8");
+  for (const section of ["Specs", "Steering", "Hooks", "MCP", "Frankenstein"]) {
+    assert.equal(kiroUsage.includes(section), true, `KIRO_USAGE.md must document ${section}`);
+  }
+  const submissionDoc = fs.readFileSync(path.join(ROOT, "docs/KIROWEEN_SUBMISSION.md"), "utf8");
+  for (const host of [
+    "https://sonaraim.apulab.info",
+    "https://nodesonar.apulab.info",
+    "https://b2bsonar.apulab.info",
+    "https://adminsonar.apulab.info",
+  ]) {
+    assert.equal(submissionDoc.includes(host), true, `docs/KIROWEEN_SUBMISSION.md must reference ${host}`);
+  }
+});

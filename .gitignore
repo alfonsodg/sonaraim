@@ -9,6 +9,7 @@
 .env.prod
 .env.e2e
 REMOTE.md
+INFRA.md
 CREDENTIALS.md
 docker-compose.override.yml
 deploy/helm/values-*-secrets.yaml
@@ -26,7 +27,6 @@ codex.md
 .github/copilot-instructions.md
 .github/copilot*.md
 .copilot/
-.kiro/
 .claude/
 .cursor/
 .windsurf/
@@ -72,16 +72,14 @@ coverage/
 htmlcov/
 .coverage
 
-# Coordinator isolation — independent service repositories (never tracked in coordinator)
-/sonaraim-protocol/
-/sonaraim-node/
-/sonaraim-b2b/
-/sonaraim-admin/
-/sonaraim-app/
+# Consolidated multi-service ecosystem:
+# sonaraim-protocol/, sonaraim-node/, sonaraim-b2b/, sonaraim-admin/, and sonaraim-app/
+# are tracked directly in this repository alongside their standalone mirrors.
 
 # Language artifacts — Rust, Node/TS, Go, Python
 target/
 Cargo.lock
+!sonaraim-protocol/Cargo.lock
 node_modules/
 dist/
 build/
@@ -129,3 +127,4 @@ logs/
 Thumbs.db
 Desktop.ini
 .directory
+.kiro/
