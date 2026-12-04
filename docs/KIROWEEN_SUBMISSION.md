@@ -25,25 +25,29 @@
 
 ---
 
-## 2. Demo Video File & < 3-Minute Narration Script (`85.17 s`)
+## 2. Demo Video File & < 3-Minute Narration Script (`96.43 s`)
 
-- **Generated E2E Video Files**:
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1280x720`, 30 fps, **85.17 s** / `01:25`, `4.1 MB`, ready for direct YouTube upload)
-  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1280x720`, `6.2 MB`)
-  - Verification frames: `worktrees/kiroween-video/frame-{1,2,3,4}.png`
+- **Generated E2E Video Files** (single continuous screen take, recorded on the Sandbox with
+  `tests/e2e/record-kiroween-video.mjs`):
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.mp4` (H.264 `1600x900`, 30 fps, **96.43 s** / `01:36`, `3.1 MB`, ready for direct YouTube upload)
+  - `worktrees/kiroween-video/sonaraim-kiroween-demo.webm` (`1600x900`, `3.7 MB`)
+  - Verification frames: `worktrees/kiroween-video/frame-{1..9}-*.png`
+- **What the video shows**: it opens with the live node topology + node configuration diagram and
+  then cuts to **two real, independent browser windows side by side** (`CLIENT 1 · ALICE` on the
+  left, `CLIENT 2 · BOB` on the right) exchanging live P2P messages through `sonaraim-node`.
 
-### Voiceover / Caption Script (~1 min 25 sec)
+### Voiceover / Caption Script (~1 min 36 sec)
 
-- **0:00 – 0:09 | Prelude — Live Rust P2P Relay & B2B Gateway Health**
-  > "Sonaraim stitches together a Rust P2P relay and Merkle Key Transparency node, audited Ed25519/X25519/ChaCha20 cryptography, a WhatsApp-compatible B2B gateway, and a Zero-HTML Dual-Inbox client."
-- **0:09 – 0:28 | Scene 1/4 — Client 1 (`did:sonaraim:alice-demo`) Passkey Sign-In & P2P Dispatch to Bob**
-  > "Client 1, Alice, signs in at `sonaraim.apulab.info/login` using a real WebCrypto Ed25519 COSE Passkey ceremony. Landing in her sovereign Dual Inbox, Alice sends an end-to-end encrypted P2P message (`Hey Bob! Live E2EE P2P message from Alice over Sonaraim relay.`) to `did:sonaraim:bob-demo` via `sonaraim-node`."
-- **0:28 – 0:48 | Scene 2/4 — Client 2 (`did:sonaraim:bob-demo`) Receives Alice's Message & Replies P2P**
-  > "Switching to Client 2, Bob signs in with his own Passkey and opens his Dual Inbox. Alice's encrypted message is waiting in his `Personal Stream`. Bob replies directly to `did:sonaraim:alice-demo` (`Loud and clear Alice! Bob replying P2P with Sealed Sender privacy.`)."
-- **0:48 – 1:05 | Scene 3/4 — Control Plane & Visual Card Studio (`adminsonar.apulab.info`)**
-  > "Meanwhile, in the Zero-Trust Operator & Card Studio console, a verified clinic (`did:web:clinic.example.com`) builds, signs, and dispatches a Zero-HTML declarative card (`Kiroween Lab Results & Appointment`) to `did:sonaraim:alice-demo` with 0% per-message markup."
-- **1:05 – 1:25 | Scene 4/4 — Alice's Dual Inbox: Bob's P2P Reply (`Personal Stream`) + Clinic Card (`Verified Services`) & 1-Tap Revocation**
-  > "Back in Alice's Dual Inbox, both worlds meet without ever mixing trust surfaces: Bob's P2P reply appears in her `Personal Stream` on the left, while the clinic's signed card renders natively in `Verified Services` in the center — where Alice can confirm in one tap or immediately revoke cryptographic consent."
+- **0:00 – 0:23 | Scene 1 — Live Node Topology & Node Configuration**
+  > "This is the live Sonaraim mesh. One Nginx TLS 1.3 edge fronts four services: the Rust P2P relay with SHA-256 Merkle Key Transparency, the Rust B2B gateway for verified `did:web` businesses, the operator console, and the Dual Inbox client. On the right is the real node configuration: audited Ed25519, X25519 and ChaCha20-Poly1305 cryptography, the verifiable ristretto255 OPRF, envelope TTL, and masked secrets — all values read live from the running deployment."
+- **0:23 – 0:35 | Scene 2 — Two Clients Sign In Side by Side (Passkey)**
+  > "Now two independent clients, side by side. Alice on the left and Bob on the right each run a real WebCrypto Ed25519 COSE Passkey ceremony at `sonaraim.apulab.info/login` and land in their own sovereign Dual Inbox, with their own mailbox and their own session."
+- **0:35 – 1:04 | Scene 3 — Live P2P Conversation Between the Two Clients**
+  > "Alice sends an end-to-end encrypted message to Bob's DID. Bob refreshes his mailbox and the envelope is there in his Personal Stream. Bob replies, Alice refreshes and receives it — then a second round trip, all through the Rust relay, with each client visible at the same time."
+- **1:04 – 1:30 | Scene 4 — Signed Zero-HTML B2B Card Lands in Alice's Dual Inbox**
+  > "While they talk, a verified clinic dispatches a signed Zero-HTML card through the B2B gateway. It arrives in Alice's Verified Services stream — cryptographically separated from Bob's personal messages, which stay in her Personal Stream."
+- **1:30 – 1:36 | Scene 5 — 1-Tap Consent Revocation With Receipt**
+  > "Alice revokes consent in one tap. She gets a signed revocation receipt and her real mailbox stays intact."
 
 ---
 
