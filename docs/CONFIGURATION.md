@@ -22,9 +22,10 @@ A complete template is provided in [samples/.env.example](../samples/.env.exampl
 | `POSTGRES_DB` | Yes | PostgreSQL database name (`sonaraim`). |
 | `POSTGRES_DSN` | Yes | Full PostgreSQL connection string for persistent B2B and identity metadata. |
 | `POSTGRES_VOLUME_PATH` | Yes | Host mount directory for PostgreSQL data volume. |
-| `REDIS_PASSWORD` | Yes | Redis server password (parameterized via `.env`). |
-| `REDIS_URL` | Yes | Full Redis connection string for ephemeral queues, cache, and rate limiting. |
-| `REDIS_VOLUME_PATH` | Yes | Host mount directory for Redis append-only persistence. |
+| `VALKEY_PASSWORD` | Yes | Valkey server password (parameterized via `.env`). |
+| `VALKEY_URL` | Yes | Full Valkey connection string (`valkey://…`, legacy `redis://` accepted) for ephemeral queues, cache, and rate limiting. |
+| `VALKEY_VOLUME_PATH` | Yes | Host mount directory for Valkey append-only persistence. |
+| `VALKEY_IMAGE` | No | Pinned Valkey image (defaults to `valkey/valkey:9-alpine`). |
 | `S3_ENDPOINT_URL` | Yes | S3-compatible endpoint (MinIO, Cloudflare R2, AWS S3) for media and ZK vaults. |
 | `S3_BUCKET_MEDIA` | Yes | Bucket name for ephemeral client-side encrypted media attachments. |
 | `S3_BUCKET_VAULT` | Yes | Bucket name for Zero-Knowledge Passkey encrypted vaults. |

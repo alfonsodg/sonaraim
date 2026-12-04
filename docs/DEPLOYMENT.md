@@ -11,10 +11,10 @@ This document defines the containerized orchestration topology, internal Docker 
 | Service Name | Internal DNS | Role | Persistent Mount |
 | :--- | :--- | :--- | :--- |
 | `postgres` | `postgres` | Relational metadata, KYB, billing state | `${POSTGRES_VOLUME_PATH}:/var/lib/postgresql/data` |
-| `redis` | `redis` | Rate limiting and ephemeral cache | `${REDIS_VOLUME_PATH}:/data` |
+| `valkey` | `valkey` | Rate limiting and ephemeral cache | `${VALKEY_VOLUME_PATH}:/data` |
 | `minio` | `minio` | S3-compatible encrypted media and ZK vault | `${MINIO_VOLUME_PATH}:/data` |
 | `sonaraim-node` | `sonaraim-node` | P2P QUIC relay, Key Transparency, mailbox | `${NODE_DATA_VOLUME_PATH}:/var/lib/sonaraim` |
-| `sonaraim-b2b` | `sonaraim-b2b` | Enterprise B2B HTTP/gRPC gateway & webhooks | Stateless (uses `postgres` & `redis`) |
+| `sonaraim-b2b` | `sonaraim-b2b` | Enterprise B2B HTTP/gRPC gateway & webhooks | Stateless (uses `postgres` & `valkey`) |
 | `sonaraim-admin` | `sonaraim-admin` | Operator Console & B2B Card Studio UI | Stateless |
 | `sonaraim-app-web` | `sonaraim-app-web` | Client PWA & Instant Web Clip viewer | Stateless |
 
@@ -24,7 +24,7 @@ This document defines the containerized orchestration topology, internal Docker 
 
 1. **NEVER** run `docker compose down -v`, `docker volume rm`, or drop database tables in shared, staging, or production environments.
 2. **NEVER** hardcode credentials, URLs, or host ports inside `deploy/compose/docker-compose.yml`; all values must use `${VARIABLE}` substitution from `.env`.
-3. Every stateful service (`postgres`, `redis`, `minio`, `sonaraim-node`) must retain its host-mounted volume across updates.
+3. Every stateful service (`postgres`, `valkey`, `minio`, `sonaraim-node`) must retain its host-mounted volume across updates.
 4. Backups must be verified before executing schema migrations or significant infrastructure refactors.
 
 ---
@@ -86,7 +86,7 @@ The script performs:
 
 ## 7. Surgical Single-Service Update Procedure
 
-To update a single service without disturbing stateful dependencies (`postgres`, `redis`, `minio`):
+To update a single service without disturbing stateful dependencies (`postgres`, `valkey`, `minio`):
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file .env up -d --no-deps <service_name>

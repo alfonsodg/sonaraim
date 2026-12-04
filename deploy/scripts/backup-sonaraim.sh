@@ -27,9 +27,9 @@ echo "[sonaraim-backup] Starting backup at ${TIMESTAMP} -> ${TARGET_DIR}"
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T postgres \
   pg_dump -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -Fc > "${TARGET_DIR}/postgres.dump"
 
-# 2. Trigger Redis background AOF/RDB save
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T redis \
-  redis-cli -a "${REDIS_PASSWORD}" BGSAVE >/dev/null
+# 2. Trigger Valkey background AOF/RDB save
+docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T valkey \
+  valkey-cli -a "${VALKEY_PASSWORD}" BGSAVE >/dev/null
 
 # 3. Archive Node WAL/snapshot data volume if present
 if [[ -n "${NODE_DATA_VOLUME_PATH:-}" && -d "${NODE_DATA_VOLUME_PATH}" ]]; then

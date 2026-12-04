@@ -14,7 +14,7 @@ bootstrap_peers = []
 
 [storage]
 envelope_ttl_seconds = 2592000
-redis_url = "${REDIS_URL}"
+valkey_url = "${VALKEY_URL}"
 s3_endpoint_url = "${S3_ENDPOINT_URL}"
 s3_bucket_media = "${S3_BUCKET_MEDIA}"
 s3_bucket_vault = "${S3_BUCKET_VAULT}"

@@ -77,7 +77,7 @@ test("deploy/compose/docker-compose.yml parameterizes images, ports, and secrets
     "utf8"
   );
   assert.match(composeContent, /\$\{POSTGRES_PASSWORD\}/);
-  assert.match(composeContent, /\$\{REDIS_PASSWORD\}/);
+  assert.match(composeContent, /\$\{VALKEY_PASSWORD\}/);
   assert.match(composeContent, /\$\{S3_SECRET_ACCESS_KEY\}/);
   assert.match(composeContent, /\$\{B2B_KMS_MASTER_KEY\}/);
   assert.doesNotMatch(composeContent, /POSTGRES_PASSWORD:\s*["']?[A-Za-z0-9]{4,}["']?$/m);
