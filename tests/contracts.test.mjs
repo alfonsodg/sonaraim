@@ -117,7 +117,12 @@ test("deploy/compose/docker-compose.yml livekit service is optional under calls 
 
 test("configs/nginx/sonaraim.conf.template and configs/prometheus/alerts.yml are parameterized", () => {
   const nginx = fs.readFileSync(path.join(ROOT, "configs/nginx/sonaraim.conf.template"), "utf8");
-  assert.match(nginx, /\$\{SONARAIM_PUBLIC_DOMAIN\}/);
+  assert.match(nginx, /\$\{APEX_HOST\}/);
+  assert.match(nginx, /\$\{NODE_HOST\}/);
+  assert.match(nginx, /\$\{B2B_HOST\}/);
+  assert.match(nginx, /\$\{ADMIN_HOST\}/);
+  assert.match(nginx, /\$\{CLIENT1_HOST\}/);
+  assert.match(nginx, /\$\{CLIENT2_HOST\}/);
   assert.match(nginx, /\$\{NODE_HTTP_PORT\}/);
   assert.match(nginx, /\$\{B2B_HTTP_PORT\}/);
   assert.match(nginx, /\$\{ADMIN_HTTP_PORT\}/);
@@ -179,4 +184,26 @@ test("Kiroween submission contract (#25): /.kiro directory, KIRO_USAGE.md, and c
   ]) {
     assert.equal(submissionDoc.includes(host), true, `docs/KIROWEEN_SUBMISSION.md must reference ${host}`);
   }
+});
+
+test("both web clients are published by name on 443 (issue #34): no client listens on a port", () => {
+  const template = fs.readFileSync(path.join(ROOT, "configs/nginx/sonaraim.conf.template"), "utf8");
+  assert.match(template, /server_name \$\{CLIENT1_HOST\};/, "client 1 must have its own server_name");
+  assert.match(template, /server_name \$\{CLIENT2_HOST\};/, "client 2 must have its own server_name");
+  assert.ok(
+    /server_name \$\{CLIENT2_HOST\};[\s\S]*?proxy_pass http:\/\/127\.0\.0\.1:\$\{APP2_WEB_PORT\};/.test(template),
+    "client 2 must proxy to the app bound to the federated node"
+  );
+  assert.ok(
+    !/listen \$\{[A-Z0-9_]*PORT\}/.test(template),
+    "no server block may listen on a parameterized port: clients are reached by name only"
+  );
+
+  const env = fs.readFileSync(path.join(ROOT, "samples/.env.example"), "utf8");
+  assert.match(env, /^CLIENT1_HOST=/m, "samples/.env.example must define CLIENT1_HOST");
+  assert.match(env, /^CLIENT2_HOST=/m, "samples/.env.example must define CLIENT2_HOST");
+  assert.ok(!/^APP2_TLS_PORT=/m.test(env), "the port-based second client variable must be gone");
+
+  const hosts = fs.readFileSync(path.join(ROOT, "tests/e2e/hosts.mjs"), "utf8");
+  assert.match(hosts, /app2:/, "the E2E hosts helper must expose the second client");
 });

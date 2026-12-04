@@ -136,4 +136,6 @@ curl -fsS -H "Authorization: Bearer ${NODE_API_AUTH_TOKEN}" "http://127.0.0.1:${
 ```
 
 The second web client (`sonaraim-app-web-2`, `${APP2_WEB_PORT}`) is bound to `sonaraim-node-2` and published by Nginx
-on `${APP2_TLS_PORT}` (`8443`), so a message sent from client 1 reaches client 2 only because the nodes federate.
+on its own name `${CLIENT2_HOST}` (client 1 is `${CLIENT1_HOST}`, and the apex stays an alias), so a message sent from
+client 1 reaches client 2 only because the nodes federate. No client is reached through a port; run
+`bash deploy/scripts/enable-named-clients.sh` to switch an existing deployment over.

@@ -29,7 +29,8 @@ Required firewall ports on the public host:
 - **`9031/udp`**: P2P QUIC / UDP datagram gossip (`NODE_P2P_PORT`).
 - **`7881/tcp`** *(optional `--profile calls`)*: LiveKit WebRTC media transport.
 - Internal service ports (`8031`, `8032`, `8041`, `8051`, `8061`, `8062`) remain bound to `127.0.0.1` behind Nginx.
-- **`8443/tcp`**: TLS listener that publishes the second web client bound to the federated node (`ufw allow 8443/tcp`).
+- **Client names**: both web clients are published on 443 by name (`CLIENT1_HOST`, `CLIENT2_HOST`), so no client
+  needs an extra firewall port. Each name needs a public A record pointing at this host (DNS only).
 
 > **Important**: In compliance with engineering rules, never install Docker engines or database servers directly on local development workstations; full multi-container orchestration runs on designated remote test environments documented in `REMOTE.md`.
 

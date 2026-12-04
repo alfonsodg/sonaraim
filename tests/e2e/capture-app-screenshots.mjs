@@ -23,7 +23,7 @@ import { HOSTS } from './hosts.mjs';
 
 const ENV_FILE = process.env.SONARAIM_ENV_FILE ?? '/home/alfonsodg/sonaraim/.env';
 const OUT_DIR = process.env.SHOT_OUT_DIR ?? '/home/alfonsodg/sonaraim-e2e/debug/app-screenshots';
-const APP2_URL = (process.env.E2E_APP2_URL ?? 'https://sonaraim.apulab.info:8443').replace(/\/+$/, '');
+const APP2_URL = (process.env.E2E_APP2_URL ?? HOSTS.app2).replace(/\/+$/, '');
 const CLIP_PATH = process.env.CLIP_PATH ?? '/c/kiroween-live-demo';
 
 const ALICE_DID = 'did:sonaraim:alice-live';

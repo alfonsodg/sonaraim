@@ -19,7 +19,7 @@
 - **Talks to**: `sonaraim-node` (relay mailboxes, PSI, media presigning), `sonaraim-b2b` (card actions), and LiveKit for calls.
 
 **Ecosystem**: [Coordinator `alfonsodg/sonaraim`](https://github.com/alfonsodg/sonaraim) · [`sonaraim-protocol`](https://github.com/alfonsodg/sonaraim-protocol) · [`sonaraim-node`](https://github.com/alfonsodg/sonaraim-node) · [`sonaraim-b2b`](https://github.com/alfonsodg/sonaraim-b2b) · [`sonaraim-admin`](https://github.com/alfonsodg/sonaraim-admin) · [`sonaraim-app`](https://github.com/alfonsodg/sonaraim-app)
-**Live endpoint**: [`https://sonaraim.apulab.info`](https://sonaraim.apulab.info/login) and the federated second client [`https://sonaraim.apulab.info:8443`](https://sonaraim.apulab.info:8443/login).
+**Live endpoint**: [`https://alice.sonaraim.apulab.info`](https://alice.sonaraim.apulab.info/login) and the federated second client [`https://bob.sonaraim.apulab.info`](https://bob.sonaraim.apulab.info/login); the apex `https://sonaraim.apulab.info` stays an alias of the first client.
 **Docs**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CONFIGURATION.md](docs/CONFIGURATION.md) · [docs/DIAGRAMS.md](docs/DIAGRAMS.md)
 
 ---
