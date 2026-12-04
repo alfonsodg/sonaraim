@@ -16,6 +16,7 @@
 
 | Component | Live Public URL | Health & Public Entry |
 | :--- | :--- | :--- |
+| **Demo entry page (both clients)** | `https://sonaraim.apulab.info/demo` | Single URL that links Alice (node 1) and Bob (federated node 2), the DID each signs in with, and the steps that prove the federation |
 | **B2C App & Instant Web Clip** | `https://alice.sonaraim.apulab.info` (alias `https://sonaraim.apulab.info`) | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI), `/c/kiroween-live-demo` (Interactive Instant Clip) |
 | **Admin & Visual Card Studio** | `https://adminsonar.apulab.info` | `/health` (`200 OK`), `/login` (Zero-Trust Operator Sign-In → `/operator` & `/studio`) |
 | **Core P2P & DID Relay Node** | `https://nodesonar.apulab.info` | `/health` (`200 OK` JSON with `kt_tree_head`), `/metrics` (Prometheus) |
