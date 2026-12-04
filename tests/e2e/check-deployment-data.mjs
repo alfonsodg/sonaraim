@@ -13,7 +13,7 @@
 import { chromium } from '@playwright/test';
 import { HOSTS } from './hosts.mjs';
 
-const APP2_URL = (process.env.E2E_APP2_URL ?? 'https://sonaraim.apulab.info:8443').replace(/\/+$/, '');
+const APP2_URL = (process.env.E2E_APP2_URL ?? HOSTS.app2).replace(/\/+$/, '');
 const NODE1_RPC = process.env.NODE1_RPC ?? 'http://127.0.0.1:8031';
 const NODE2_RPC = process.env.NODE2_RPC ?? 'http://127.0.0.1:8032';
 const TOKEN = process.env.NODE_API_AUTH_TOKEN ?? '';

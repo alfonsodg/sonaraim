@@ -1,6 +1,14 @@
-# Parameterized Nginx TLS reverse-proxy template for Sonaraim production deployments
+# Parameterized Nginx TLS reverse-proxy template for Sonaraim deployments.
+#
+# Every service is published **by name** on 443. The two web clients get their own names
+# (CLIENT1_HOST → the app bound to node 1, CLIENT2_HOST → the app bound to the federated node 2),
+# so no client is ever reached through a port.
+#
 # Render with envsubst before reloading system Nginx:
-#   envsubst '${SONARAIM_PUBLIC_DOMAIN} ${NODE_HTTP_PORT} ${B2B_HTTP_PORT} ${ADMIN_HTTP_PORT} ${APP_WEB_PORT} ${APP2_WEB_PORT} ${APP2_TLS_PORT}' < sonaraim.conf.template > /etc/nginx/sites-available/sonaraim.conf
+#   envsubst '${APEX_HOST} ${NODE_HOST} ${B2B_HOST} ${ADMIN_HOST} ${CLIENT1_HOST} ${CLIENT2_HOST} ${NODE_HTTP_PORT} ${B2B_HTTP_PORT} ${ADMIN_HTTP_PORT} ${APP_WEB_PORT} ${APP2_WEB_PORT}' < sonaraim.conf.template > /etc/nginx/sites-available/sonaraim.conf
+#
+# The certificate is the single multi-SAN certificate issued for APEX_HOST
+# (`certbot certonly --webroot -w /var/www/certbot -d <every name>`).
 
 # API traffic: generous per-second budget for polling clients and the relay.
 limit_req_zone $binary_remote_addr zone=sonaraim_api_limit:10m rate=30r/s;
@@ -12,7 +20,8 @@ limit_req_zone $binary_remote_addr zone=sonaraim_auth_limit:10m rate=60r/m;
 
 server {
     listen 80;
-    server_name ${SONARAIM_PUBLIC_DOMAIN} node.${SONARAIM_PUBLIC_DOMAIN} b2b.${SONARAIM_PUBLIC_DOMAIN} admin.${SONARAIM_PUBLIC_DOMAIN};
+    listen [::]:80;
+    server_name ${APEX_HOST} ${NODE_HOST} ${B2B_HOST} ${ADMIN_HOST} ${CLIENT1_HOST} ${CLIENT2_HOST};
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -23,14 +32,16 @@ server {
     }
 }
 
+# Client 1 — apex alias (public product URL, Instant Clip links, judge notes).
 server {
-    listen 443 ssl http2;
-    server_name ${SONARAIM_PUBLIC_DOMAIN};
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${APEX_HOST};
 
-    ssl_certificate /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers on;
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -54,69 +65,47 @@ server {
     }
 }
 
+# Client 1 — its own name (same container as the apex alias).
 server {
-    listen 443 ssl http2;
-    server_name node.${SONARAIM_PUBLIC_DOMAIN};
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${CLIENT1_HOST};
 
-    ssl_certificate /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    location / {
-        limit_req zone=sonaraim_api_limit burst=60 nodelay;
-        proxy_pass http://127.0.0.1:${NODE_HTTP_PORT};
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-server {
-    listen 443 ssl http2;
-    server_name b2b.${SONARAIM_PUBLIC_DOMAIN};
-
-    ssl_certificate /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    location / {
-        limit_req zone=sonaraim_api_limit burst=60 nodelay;
-        proxy_pass http://127.0.0.1:${B2B_HTTP_PORT};
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-server {
-    listen 443 ssl http2;
-    server_name admin.${SONARAIM_PUBLIC_DOMAIN};
-
-    ssl_certificate /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-v4153Hx3o0EwIm2scsYTJ/ES7/5VJom5H4qhCEvgk74=' 'sha256-Msmgvcy1wYz47LqUr5akFPnTT2D0YoFgKcZ+lnBi28I=' 'sha256-QJqTyFI88R5bax/6MO6XaZxrdOo2jOLCWZvU65oZ/tY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:" always;
+
+    location /auth/ {
+        limit_req zone=sonaraim_auth_limit burst=30 nodelay;
+        proxy_pass http://127.0.0.1:${APP_WEB_PORT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     location / {
-        limit_req zone=sonaraim_api_limit burst=20 nodelay;
-        proxy_pass http://127.0.0.1:${ADMIN_HTTP_PORT};
+        limit_req zone=sonaraim_api_limit burst=40 nodelay;
+        proxy_pass http://127.0.0.1:${APP_WEB_PORT};
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 
-# Second client instance on the federated node (issue #29): same TLS certificate,
-# different port, so a demo can show two clients on two different relays.
+# Client 2 — its own name, bound to the federated second node.
 server {
-    listen ${APP2_TLS_PORT} ssl;
-    listen [::]:${APP2_TLS_PORT} ssl;
-    server_name ${SONARAIM_PUBLIC_DOMAIN};
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${CLIENT2_HOST};
 
-    ssl_certificate /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SONARAIM_PUBLIC_DOMAIN}/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
@@ -136,6 +125,66 @@ server {
     location / {
         limit_req zone=sonaraim_api_limit burst=40 nodelay;
         proxy_pass http://127.0.0.1:${APP2_WEB_PORT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${NODE_HOST};
+
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        limit_req zone=sonaraim_api_limit burst=60 nodelay;
+        proxy_pass http://127.0.0.1:${NODE_HTTP_PORT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${B2B_HOST};
+
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        limit_req zone=sonaraim_api_limit burst=60 nodelay;
+        proxy_pass http://127.0.0.1:${B2B_HTTP_PORT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${ADMIN_HOST};
+
+    ssl_certificate /etc/letsencrypt/live/${APEX_HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APEX_HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Frame-Options "DENY" always;
+
+    location / {
+        limit_req zone=sonaraim_api_limit burst=20 nodelay;
+        proxy_pass http://127.0.0.1:${ADMIN_HTTP_PORT};
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;

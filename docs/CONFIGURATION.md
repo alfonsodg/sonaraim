@@ -111,7 +111,8 @@ Rendered with `envsubst` from `configs/nginx/sonaraim.conf.template`:
 | `APP_SESSION_SECRET` | No | Session cookie encryption secret for client PWA. |
 | `SONARAIM_REQUIRE_AUTH` | No | Whether the web clip client enforces user authentication (`true`/`false`). |
 | `APP2_WEB_PORT` | No | Port serving the second web client bound to the federated node (`8062`). |
-| `APP2_TLS_PORT` | No | Public TLS listener published by Nginx for the second client (`8443`). |
+| `CLIENT1_HOST` | No | Public name of the first web client (`alice.sonaraim.apulab.info`); the apex stays an alias. |
+| `CLIENT2_HOST` | No | Public name of the second web client bound to the federated node (`bob.sonaraim.apulab.info`). |
 
 ---
 

@@ -47,7 +47,7 @@ test.describe('two B2C clients communicating P2P over sonaraim-node', () => {
       // 2. Bob signs in with WebCrypto Ed25519 COSE Passkey in a separate browser context.
       // `bringToFront()` avoids background-tab throttling of the WebCrypto ceremony.
       await bobPage.bringToFront();
-      await bobPage.goto(`${HOSTS.app}/login`);
+      await bobPage.goto(`${HOSTS.app2}/login`);
       await bobPage.fill('#passkey-user-did', bobDid);
       await bobPage.click('#passkey-login-button');
       await waitForInbox(bobPage, 'bob');
@@ -66,7 +66,7 @@ test.describe('two B2C clients communicating P2P over sonaraim-node', () => {
 
       // 5. Bob refreshes his inbox and receives Alice's message as an incoming bubble
       await bobPage.bringToFront();
-      await bobPage.goto(`${HOSTS.app}/inbox`);
+      await bobPage.goto(`${HOSTS.app2}/inbox`);
       await expect(bobPage.locator('#personal-message-list')).toContainText(aliceDid);
       await expect(bobPage.locator('#personal-message-list')).toContainText(aliceMsg);
 

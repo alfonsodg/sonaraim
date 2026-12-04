@@ -16,11 +16,11 @@
 
 | Component | Live Public URL | Health & Public Entry |
 | :--- | :--- | :--- |
-| **B2C App & Instant Web Clip** | `https://sonaraim.apulab.info` | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI), `/c/kiroween-live-demo` (Interactive Instant Clip) |
+| **B2C App & Instant Web Clip** | `https://alice.sonaraim.apulab.info` (alias `https://sonaraim.apulab.info`) | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI), `/c/kiroween-live-demo` (Interactive Instant Clip) |
 | **Admin & Visual Card Studio** | `https://adminsonar.apulab.info` | `/health` (`200 OK`), `/login` (Zero-Trust Operator Sign-In → `/operator` & `/studio`) |
 | **Core P2P & DID Relay Node** | `https://nodesonar.apulab.info` | `/health` (`200 OK` JSON with `kt_tree_head`), `/metrics` (Prometheus) |
 | **Enterprise B2B Gateway** | `https://b2bsonar.apulab.info` | `/health` (`200 OK`), `/metrics` (Prometheus) |
-| **Second Client (federated node 2)** | `https://sonaraim.apulab.info:8443` | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI) — bound to `sonaraim-node-2`, so a message from the first client arrives only because the nodes federate |
+| **Second Client (federated node 2)** | `https://bob.sonaraim.apulab.info` | `/health` (`200 OK`), `/login` (Passkey WebAuthn UI) — bound to `sonaraim-node-2`, so a message from the first client arrives only because the nodes federate |
 
 *(Note for judges: the peer mesh between `sonaraim-node` and `sonaraim-node-2` is held in memory, so the nodes stop
 replicating after a restart until `bash deploy/scripts/register-federation-peers.sh` runs again from the deployment
